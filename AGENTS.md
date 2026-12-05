@@ -24,6 +24,12 @@ Proyecto: sitio web + sistema de reservas de **Ulular Sala de Ensayo** (Queréta
 - **Sin emails**: la comunicación es por WhatsApp (links `wa.me`) + página de estado + Web Push al panel.
 - WhatsApp sala: `524424067325` · Canal: https://chat.whatsapp.com/LUIiBmdEUHS29vQSUsjmR5
 
+## Documentación del proyecto (fuente de verdad en el repo)
+- **Plan y arquitectura:** `docs/PLAN.md`
+- **Estado actual, bloqueantes y pendientes:** `docs/STATUS.md`
+- **Historial de cambios:** `CHANGELOG.md`
+- Mantener `docs/STATUS.md` y `CHANGELOG.md` actualizados al completar hitos o cambios relevantes.
+
 ## Convenciones
 - Componentes en `src/components/{ui,site,admin}`; lógica en `src/lib/*`.
 - Nunca exponer la service role key ni las credenciales de Google al cliente.
