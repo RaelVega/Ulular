@@ -37,7 +37,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Ulular · Sala de Ensayo en Querétaro | $150/h",
+    default: "Ulular · Sala de Ensayo",
     template: "%s · Ulular Sala de Ensayo",
   },
   description:

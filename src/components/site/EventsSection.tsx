@@ -54,7 +54,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
 
   const { upcoming, past } = splitEventsByDate(events);
   const activeList = tab === "upcoming" ? upcoming : past;
-  const displayed = showAll ? activeList : activeList.slice(0, 6);
+  const displayed = showAll ? activeList : activeList.slice(0, 3);
 
   return (
     <div>
@@ -236,22 +236,30 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
       )}
 
       {/* Pie con acceso a /eventos y a /admin/eventos */}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-4">
-          {!showAll && (
-            <Link
-              href="/eventos"
-              className="font-label-caps text-xs text-bone underline underline-offset-4 hover:text-accent py-2"
+      <div className="mt-6 flex items-stretch gap-3">
+        {!showAll ? (
+          <Link
+            href="/eventos"
+            className="group flex-1 flex items-center justify-between gap-4 border border-tolex bg-ink-2 px-6 py-5 sm:px-8 sm:py-6 hover:border-accent transition-colors"
+          >
+            <span className="font-display-title text-2xl sm:text-3xl text-bone">
+              ver cartelera completa
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-2xl text-accent transition-transform group-hover:translate-x-1"
             >
-              Ver cartelera completa y eventos pasados →
-            </Link>
-          )}
-        </div>
+              →
+            </span>
+          </Link>
+        ) : (
+          <span className="flex-1" />
+        )}
         <Link
           href="/admin/eventos"
           aria-label="Administrar eventos en el panel"
           title="Administrar eventos en el panel"
-          className="inline-flex items-center justify-center w-10 h-10 border border-tolex text-ash hover:text-bone hover:border-accent transition-colors"
+          className="inline-flex items-center justify-center w-12 self-stretch min-h-12 border border-tolex text-ash hover:text-bone hover:border-accent transition-colors"
         >
           <StudioIcon name="plus" className="w-4 h-4" />
         </Link>

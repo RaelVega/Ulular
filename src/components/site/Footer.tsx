@@ -84,13 +84,16 @@ export function Footer() {
               Reserva tu ensayo
             </Link>
             <Link href="/#sala" className="text-sm hover:text-accent py-0.5">
-              La sala y backline
+              La sala
+            </Link>
+            <Link href="/backline" className="text-sm hover:text-accent py-0.5">
+              Catálogo backline
             </Link>
             <Link
-              href="/#servicios"
+              href="/live-sessions"
               className="text-sm hover:text-accent py-0.5"
             >
-              Live sessions y foto
+              Live sessions
             </Link>
             <Link
               href="/transporte"
@@ -98,7 +101,7 @@ export function Footer() {
             >
               Transporte de equipo
             </Link>
-            <Link href="/#eventos" className="text-sm hover:text-accent py-0.5">
+            <Link href="/eventos" className="text-sm hover:text-accent py-0.5">
               Eventos
             </Link>
           </div>

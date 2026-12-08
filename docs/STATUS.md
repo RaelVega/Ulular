@@ -37,6 +37,10 @@
 - **Favicons adaptables (`src/app/layout.tsx`):** `favicon-dark-lines.png` y `favicon-light-lines.png` según `prefers-color-scheme`.
 - **ThemeToggle & Button:** Sincronización en tiempo real entre header y footer (`ulular-theme-updated`) y CTA con halo luminoso.
 
+### Páginas del sitio (2026-12-08)
+- Inicio (landing de la sala, con vistas previas), `/reservar`, `/backline`, `/live-sessions`, `/transporte`, `/eventos`.
+- Siguientes pasos posibles: redirigir enlaces viejos `/#backline` y `/#live-sessions` (hoy caen en la vista previa del inicio, que enlaza a la página), imagen Open Graph propia por página.
+
 ### Reseñas de Google Maps
 - `src/lib/reviews-store.ts`, `src/app/api/reviews/google/route.ts`, `src/components/site/GoogleReviewsSection.tsx`.
 - Actualmente usa **6 reseñas ficticias (placeholder)** en modo `"curated"` hasta conectar `GOOGLE_MAPS_API_KEY` o cargar las reseñas reales.

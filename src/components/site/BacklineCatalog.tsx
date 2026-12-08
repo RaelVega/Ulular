@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   BACKLINE_CATEGORIES,
@@ -7,71 +8,111 @@ import {
   type BacklineCategory,
   type BacklineItem,
 } from "@/lib/backline-catalog";
+import { StudioIcon, type StudioIconName } from "@/components/ui/StudioIcon";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
 
-export function BacklineCatalog() {
+/** Equipos que se muestran en la vista previa del inicio (uno por categoría + un gabinete). */
+const PREVIEW_IDS = [
+  "bateria-pearl-forum",
+  "amp-fender-frontman-100w",
+  "gabinete-marshall-4x12",
+  "amp-fender-rumble-500w",
+  "mezcladora-behringer-xenyx-x2442",
+];
+
+/** Íconos de cada categoría para la tarjeta de resumen del inicio. */
+const CATEGORY_ICON: Record<
+  Exclude<BacklineCategory, "todos">,
+  StudioIconName
+> = {
+  baterias: "drums",
+  guitarra: "amps",
+  "cabezales-gabinetes": "speaker",
+  bajo: "instruments",
+  "audio-monitoreo": "pa",
+};
+
+export interface BacklineCatalogProps {
+  /**
+   * `preview` (inicio): 6 equipos sin filtros + enlace a /backline.
+   * `full` (página /backline): catálogo completo con filtros por categoría.
+   */
+  variant?: "preview" | "full";
+}
+
+export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
+  const isPreview = variant === "preview";
   const [activeCategory, setActiveCategory] =
     useState<BacklineCategory>("todos");
   const [selectedItem, setSelectedItem] = useState<BacklineItem | null>(null);
 
-  const filteredItems =
-    activeCategory === "todos"
+  const filteredItems = isPreview
+    ? BACKLINE_ITEMS.filter((item) => PREVIEW_IDS.includes(item.id))
+    : activeCategory === "todos"
       ? BACKLINE_ITEMS
       : BACKLINE_ITEMS.filter((item) => item.category === activeCategory);
 
   return (
-    <div id="backline" className="mt-16 border-t border-tolex pt-12">
-      {/* Encabezado limpio del catálogo (sin selector de marcos ni nube cargada de etiquetas) */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h3 className="font-display-title text-[clamp(2rem,5vw,3.5rem)] text-bone">
-            catálogo de <span className="text-accent">backline.</span>
-          </h3>
-          <p className="mt-2 max-w-[68ch] text-sm text-ash">
-            Sonorizamos por completo eventos en vivo en Querétaro: renta de
-            baterías, amplificadores, cabezales, gabinetes, consolas digitales,
-            microfonía, cajas directas, monitoreo inalámbrico e instrumentos.
-          </p>
+    <div
+      id="backline"
+      className={isPreview ? "mt-16 border-t border-tolex pt-12" : ""}
+    >
+      {/* Encabezado del catálogo (solo en la vista previa; /backline tiene su propio hero) */}
+      {isPreview && (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h3 className="font-display-title text-[clamp(2rem,5vw,3.5rem)] text-bone">
+              catálogo de <span className="text-accent">backline.</span>
+            </h3>
+            <p className="mt-2 max-w-[68ch] text-sm text-ash">
+              Sonorizamos por completo eventos en vivo en Querétaro: renta de
+              baterías, amplificadores, cabezales, gabinetes, consolas
+              digitales, microfonía, cajas directas, monitoreo inalámbrico e
+              instrumentos.
+            </p>
+          </div>
+
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+              "Hola Ulular, me interesa cotizar un paquete de backline o sonorización completa para un evento.",
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent hover:text-white transition-colors self-start lg:self-auto shrink-0"
+          >
+            <span>Cotizar paquete o evento completo ↗</span>
+          </a>
         </div>
+      )}
 
-        <a
-          href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-            "Hola Ulular, me interesa cotizar un paquete de backline o sonorización completa para un evento.",
-          )}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent hover:text-white transition-colors self-start lg:self-auto shrink-0"
+      {/* Filtros por categoría (solo en el catálogo completo) */}
+      {!isPreview && (
+        <div
+          className="mt-7 flex flex-wrap gap-1.5"
+          role="tablist"
+          aria-label="Categorías de backline"
         >
-          <span>Cotizar paquete o evento completo ↗</span>
-        </a>
-      </div>
-
-      {/* Filtros por categoría */}
-      <div
-        className="mt-7 flex flex-wrap gap-1.5"
-        role="tablist"
-        aria-label="Categorías de backline"
-      >
-        {BACKLINE_CATEGORIES.map((cat) => {
-          const active = activeCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setActiveCategory(cat.id)}
-              className={`px-3.5 py-2 font-mono-specs text-xs tracking-[0.1em] uppercase cursor-pointer transition-colors border ${
-                active
-                  ? "border-accent bg-accent text-white font-semibold"
-                  : "border-tolex bg-ink-2/50 text-ash hover:border-smoke hover:text-bone"
-              }`}
-            >
-              {cat.label}
-            </button>
-          );
-        })}
-      </div>
+          {BACKLINE_CATEGORIES.map((cat) => {
+            const active = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveCategory(cat.id)}
+                className={`px-3.5 py-2 font-mono-specs text-xs tracking-[0.1em] uppercase cursor-pointer transition-colors border ${
+                  active
+                    ? "border-accent bg-accent text-white font-semibold"
+                    : "border-tolex bg-ink-2/50 text-ash hover:border-smoke hover:text-bone"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Matriz arquitectónica con fotografías originales sin marco */}
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-tolex">
@@ -163,6 +204,65 @@ export function BacklineCatalog() {
             </article>
           );
         })}
+
+        {/* Resumen de todo el catálogo: ocupa una celda de la cuadrícula */}
+        {isPreview && (
+          <Link
+            href="/backline"
+            className="group flex flex-col justify-between gap-8 border-r border-b border-tolex bg-ink-2 p-5 sm:p-6 hover:bg-ink-3 transition-colors"
+          >
+            <div>
+              <h4 className="font-display-title text-2xl sm:text-3xl text-bone">
+                todo el catálogo.
+              </h4>
+              <p className="mt-2 text-sm text-ash">
+                {BACKLINE_ITEMS.length} equipos en renta, además de cajas
+                directas, atriles, cableado e iluminación.
+              </p>
+              <ul className="mt-6 flex flex-col border-t border-tolex">
+                {BACKLINE_CATEGORIES.filter((c) => c.id !== "todos").map(
+                  (cat) => {
+                    const count = BACKLINE_ITEMS.filter(
+                      (item) => item.category === cat.id,
+                    ).length;
+                    return (
+                      <li
+                        key={cat.id}
+                        className="flex items-center gap-3 py-3 border-b border-tolex"
+                      >
+                        <StudioIcon
+                          name={
+                            CATEGORY_ICON[
+                              cat.id as Exclude<BacklineCategory, "todos">
+                            ]
+                          }
+                          className="w-5 h-5 text-accent"
+                        />
+                        <span className="flex-1 text-base text-bone">
+                          {cat.label.replace(/\s*\(\d+\)$/, "")}
+                        </span>
+                        <span className="font-mono-specs text-sm text-ash">
+                          {count}
+                        </span>
+                      </li>
+                    );
+                  },
+                )}
+              </ul>
+            </div>
+            <span className="inline-flex items-center justify-between gap-4 border border-accent bg-accent px-5 py-4 text-white">
+              <span className="font-display-title text-xl sm:text-2xl">
+                ver catálogo completo
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-xl transition-transform group-hover:translate-x-1"
+              >
+                →
+              </span>
+            </span>
+          </Link>
+        )}
       </div>
 
       {/* Modal de vista ampliada */}

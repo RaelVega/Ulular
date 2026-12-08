@@ -92,7 +92,7 @@ export function GoogleReviewsSection() {
 
           <div className="lg:col-span-5 border-l-2 border-accent pl-5 flex flex-col justify-between gap-3">
             <p className="text-sm sm:text-base text-ash">
-              Reseñas de músicos y proyectos que ensayan y graban en Ulular Sala de
+              Reseñas reales de músicos y proyectos que ensayan y graban en Ulular Sala de
               Ensayo.
             </p>
           </div>

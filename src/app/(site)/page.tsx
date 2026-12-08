@@ -156,8 +156,8 @@ const SERVICE_MODULES: {
     title: "backline & sonorización de eventos",
     meta: "21 equipos en catálogo · Eventos en Querétaro",
     summary:
-      "Sonorizamos por completo eventos, toquines y foros, además de rentar baterías, cabezales, gabinetes, combos, consolas digitales y monitoreo inalámbrico. Explora el catálogo detallado abajo y cotiza por WhatsApp.",
-    primaryHref: "#backline",
+      "Sonorizamos por completo eventos, toquines y foros, además de rentar baterías, cabezales, gabinetes, combos, consolas digitales y monitoreo inalámbrico. Explora el catálogo completo y cotiza por WhatsApp.",
+    primaryHref: "/backline",
     primaryLabel: "Ver catálogo (21)",
     socialLinks: [
       {
@@ -178,10 +178,10 @@ const SERVICE_MODULES: {
     icon: "live",
     badge: "EN VIVO & FORMATO 360°",
     title: "ulular live sessions & 360°",
-    meta: "Espacio para bandas · Sesiones multicámara y Live Session 360°",
+    meta: "Espacio para bandas · Sesión editada o Live Session 360° interactiva",
     summary:
-      "Un espacio pensado para bandas con transmisión en vivo, producción audiovisual y formato Live Session 360° interactivo. Reproduce nuestras sesiones grabadas abajo y contáctanos para producir la de tu proyecto.",
-    primaryHref: "#live-sessions",
+      "Un espacio pensado para bandas con transmisión en vivo, producción audiovisual y formato Live Session 360° interactivo. Mira nuestras sesiones grabadas y contáctanos para producir la de tu proyecto.",
+    primaryHref: "/live-sessions",
     primaryLabel: "Ver sesiones en video",
     socialLinks: [
       {
@@ -337,27 +337,12 @@ export default function HomePage() {
         className="relative overflow-hidden px-5 sm:px-8 lg:px-16 py-20 sm:py-28 border-b border-tolex"
       >
         <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end mb-12">
-            <div className="lg:col-span-7">
-              <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] text-bone">
-                equipamiento.
-              </h2>
-            </div>
+          {/* Recorrido Virtual Interactivo 360° de la Sala de Ensayo */}
+          <Room360Viewer className="" />
 
-            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col justify-between gap-4 border-l-2 border-accent pl-5">
-              <p className="text-sm sm:text-base text-ash">
-                Todo listo para conectar y ensayar en el Centro de Querétaro:
-                batería, amplificadores, sonido con ecualización de voces, hasta
-                4 micrófonos, aire acondicionado y acondicionamiento acústico.
-              </p>
-              <div className="flex items-baseline gap-3 font-mono-specs">
-                <span className="text-2xl sm:text-3xl font-bold text-bone">
-                  ${DEFAULT_PRICE_PER_HOUR} MXN
-                </span>
-                <span className="text-xs text-accent uppercase">/ hora</span>
-              </div>
-            </div>
-          </div>
+          <h2 className="mt-16 mb-10 font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] text-bone">
+            equipamiento.
+          </h2>
 
           {/* Matriz técnica 2x4 del equipamiento de la sala */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-tolex">
@@ -386,8 +371,20 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Recorrido Virtual Interactivo 360° de la Sala de Ensayo */}
-          <Room360Viewer />
+          {/* Resumen y precio, debajo del equipamiento */}
+          <div className="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-5 border-l-2 border-accent pl-5">
+            <p className="text-base text-ash max-w-[62ch]">
+              Todo listo para conectar y ensayar en el Centro de Querétaro:
+              batería, amplificadores, sonido con ecualización de voces, hasta
+              4 micrófonos, aire acondicionado y acondicionamiento acústico.
+            </p>
+            <div className="flex items-baseline gap-3 font-mono-specs shrink-0">
+              <span className="text-2xl sm:text-3xl font-bold text-bone">
+                ${DEFAULT_PRICE_PER_HOUR} MXN
+              </span>
+              <span className="text-xs text-accent uppercase">/ hora</span>
+            </div>
+          </div>
 
           {/* Barra inferior de operación y reglas */}
           <div className="mt-8 border border-tolex bg-ink-2 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -499,10 +496,10 @@ export default function HomePage() {
           </div>
 
           {/* Galería de videos de Ulular Live Sessions & 360° */}
-          <LiveSessionsGallery />
+          <LiveSessionsGallery variant="preview" />
 
           {/* Catálogo completo e interactivo de Backline (con comparador Sin Marco / Con Marco) */}
-          <BacklineCatalog />
+          <BacklineCatalog variant="preview" />
         </div>
       </section>
 

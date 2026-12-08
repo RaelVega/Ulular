@@ -14,12 +14,12 @@ import { buildSpecialScheduleWhatsAppUrl } from "@/lib/whatsapp";
 
 const NAV_LINKS = [
   { href: "/#sala", label: "la sala & 360°" },
-  { href: "/#backline", label: "catálogo backline" },
-  { href: "/#live-sessions", label: "live sessions" },
+  { href: "/backline", label: "catálogo backline" },
+  { href: "/live-sessions", label: "live sessions" },
   { href: "/transporte", label: "transporte de equipo" },
   { href: "/#horarios", label: "horarios" },
-  { href: "/#eventos", label: "eventos" },
-  { href: "/#pizzeria", label: "napule pizza" },
+  { href: "/eventos", label: "eventos" },
+  { href: "/#pizzeria", label: "nuestra pizzería" },
   { href: "/#redes", label: "canales" },
   { href: "/#resenas", label: "reseñas" },
   { href: "/#ubicacion", label: "ubicación" },

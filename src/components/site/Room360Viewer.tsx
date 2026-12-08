@@ -3,9 +3,9 @@ import { BrandIcon } from "@/components/ui/BrandIcon";
 const YOUTUBE_360_ID = "4qX6-GEswH8";
 const YOUTUBE_360_URL = `https://www.youtube.com/watch?v=${YOUTUBE_360_ID}`;
 
-export function Room360Viewer() {
+export function Room360Viewer({ className = "mt-8" }: { className?: string }) {
   return (
-    <div className="mt-8 border border-tolex bg-ink-2 p-5 sm:p-8">
+    <div className={`${className} border border-tolex bg-ink-2 p-5 sm:p-8`}>
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-tolex mb-5">
         <div>
           <h3 className="font-display-title text-2xl sm:text-3xl text-bone">

@@ -156,20 +156,15 @@ export default function TransportePage() {
               <span className="text-accent">¡nosotros te ayudamos!</span>
             </p>
             <p className="mt-5 max-w-[52ch] text-base sm:text-lg text-ash">
-              Servicio de transporte para músicos, bandas, sonidistas y
-              empresas de audio.
+              Servicio de transporte para músicos, bandas, sonidistas y empresas
+              de audio.
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
               <QuoteButton className="w-full sm:w-auto" />
-              <a
-                href={QUOTE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-lg text-bone text-center sm:text-left hover:text-accent transition-colors"
-              >
+              <p className="text-lg text-ash text-center sm:text-left">
                 {TRANSPORT_WHATSAPP_DISPLAY}
-              </a>
+              </p>
             </div>
           </div>
 
@@ -227,7 +222,10 @@ export default function TransportePage() {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             <div className="lg:col-span-6">
-              <p className="font-display-title text-[clamp(1.6rem,4vw,2.4rem)] text-bone max-w-[24ch]" style={{ lineHeight: 1.1 }}>
+              <p
+                className="font-display-title text-[clamp(1.6rem,4vw,2.4rem)] text-bone max-w-[24ch]"
+                style={{ lineHeight: 1.1 }}
+              >
                 Transportamos tu equipo en camioneta de caja cerrada, con
                 atención especial a su manejo y acomodo.
               </p>
@@ -246,7 +244,10 @@ export default function TransportePage() {
                   {fact.icon === "whatsapp" ? (
                     <WhatsAppGlyph className="w-7 h-7 text-bone" />
                   ) : (
-                    <StudioIcon name={fact.icon} className="w-7 h-7 text-bone" />
+                    <StudioIcon
+                      name={fact.icon}
+                      className="w-7 h-7 text-bone"
+                    />
                   )}
                   <span className="font-display-title text-2xl sm:text-3xl text-bone">
                     {fact.label.toLowerCase()}
@@ -258,7 +259,10 @@ export default function TransportePage() {
 
           <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 max-w-[34rem] sm:max-w-none mx-auto">
             {PHOTOS.map((photo) => (
-              <figure key={photo.src} className="border border-tolex bg-ink p-2">
+              <figure
+                key={photo.src}
+                className="border border-tolex bg-ink p-2"
+              >
                 <div className="relative w-full aspect-[4/3] overflow-hidden bg-ink">
                   <Image
                     src={photo.src}
@@ -321,14 +325,9 @@ export default function TransportePage() {
             </div>
             <div className="lg:col-span-5 flex flex-col items-stretch sm:items-start lg:items-end gap-4">
               <QuoteButton className="w-full sm:w-auto !px-5" />
-              <a
-                href={QUOTE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-lg text-bone text-center sm:text-left lg:text-right hover:text-accent transition-colors"
-              >
+              <p className="text-lg text-ash text-center sm:text-left lg:text-right">
                 {TRANSPORT_WHATSAPP_DISPLAY}
-              </a>
+              </p>
             </div>
           </div>
         </div>
