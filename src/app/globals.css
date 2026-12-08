@@ -185,6 +185,15 @@ body::after {
   background-size: 6px 6px;
 }
 
+/* Rayado diagonal (DESIGN.md §2.1): bloqueos y no-show en el calendario */
+.bg-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-smoke) 0 1.5px,
+    transparent 1.5px 7px
+  );
+}
+
 /* ---------- Catálogo de animaciones de anillos (DESIGN.md §3 y §4) ---------- */
 
 /* Geometría del logo: tangencia abajo en (60, 116) */

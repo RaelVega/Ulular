@@ -34,17 +34,7 @@ export function LiveSessionsGallery() {
     <div id="live-sessions" className="mt-16 border-t border-tolex pt-12">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
         <div>
-          <div className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              style={{ borderRadius: "9999px" }}
-              className="w-2 h-2 rounded-full bg-accent"
-            />
-            <p className="font-label-caps text-ash">
-              Producción audiovisual · Formato tradicional y 360°
-            </p>
-          </div>
-          <h3 className="font-display-title text-[clamp(2rem,5vw,3.5rem)] mt-2 text-bone">
+          <h3 className="font-display-title text-[clamp(2rem,5vw,3.5rem)] text-bone">
             ulular <span className="text-accent">live sessions</span> &amp; 360°.
           </h3>
           <p className="mt-2 max-w-[66ch] text-sm text-ash">

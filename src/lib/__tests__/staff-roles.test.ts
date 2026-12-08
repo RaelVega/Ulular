@@ -20,7 +20,7 @@ describe("Staff Roles and Permissions", () => {
 
   it("incluye al dueño con rol superadmin y al staff con rol admin", () => {
     const superadmin = DEFAULT_STAFF_LIST.find(
-      (s) => s.email === "ulularsaladeensayo@gmail.com",
+      (s) => s.email === "ulularsala@gmail.com",
     );
     const admin = DEFAULT_STAFF_LIST.find(
       (s) => s.email === "staff.ulular@gmail.com",

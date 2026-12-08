@@ -60,17 +60,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
     <div>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
         <div>
-          <div className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              style={{ borderRadius: "9999px" }}
-              className="w-2 h-2 rounded-full bg-accent"
-            />
-            <p className="font-label-caps text-ash">
-              Cartelera · Tocadas, Open Mic & Sesiones
-            </p>
-          </div>
-          <h2 className="font-display-title text-[clamp(2.25rem,6vw,4rem)] mt-2">
+          <h2 className="font-display-title text-[clamp(2.25rem,6vw,4rem)]">
             {tab === "upcoming" ? (
               <>
                 próximos <span className="text-accent">eventos.</span>

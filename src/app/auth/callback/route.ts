@@ -1,0 +1,40 @@
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+/**
+ * Regreso de Google OAuth (Supabase PKCE): canjea `code` por la sesión y la
+ * guarda en cookies. Solo redirige a rutas internas.
+ */
+/** Origen público real (detrás de Vercel o con `next dev -H 0.0.0.0`). */
+function publicOrigin(request: Request, url: URL): string {
+  const host =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (!host) return url.origin;
+  const proto =
+    request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+  return `${proto}://${host}`;
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const origin = publicOrigin(request, url);
+  const code = url.searchParams.get("code");
+  const nextParam = url.searchParams.get("next") ?? "/admin";
+  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/admin";
+
+  if (code) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (!error) {
+        return NextResponse.redirect(new URL(next, origin));
+      }
+    } catch {
+      // cae al redirect con error
+    }
+  }
+
+  const errorUrl = new URL("/admin", origin);
+  errorUrl.searchParams.set("auth_error", "1");
+  return NextResponse.redirect(errorUrl);
+}

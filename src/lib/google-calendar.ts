@@ -167,6 +167,43 @@ async function fetchServiceAccountAccessToken(
   return data.access_token;
 }
 
+type EventOwnership = "owned" | "missing" | "foreign";
+
+/**
+ * Comprueba que el evento `eventId` del calendario fue creado para esta reserva
+ * (`extendedProperties.private.ulularCode`). Evita que un `google_event_id`
+ * arbitrario enviado al endpoint público permita editar o borrar eventos
+ * personales del dueño del calendario.
+ */
+async function checkEventOwnership(
+  token: string,
+  encodedCalId: string,
+  eventId: string,
+  bookingCode: string,
+): Promise<EventOwnership> {
+  const res = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodedCalId}/events/${encodeURIComponent(
+      eventId,
+    )}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (res.status === 404 || res.status === 410) return "missing";
+  if (!res.ok) {
+    throw new Error(`Google Calendar API ${res.status}: ${await res.text()}`);
+  }
+  const event = (await res.json()) as {
+    status?: string;
+    extendedProperties?: { private?: { ulularCode?: string } };
+  };
+  if (event.status === "cancelled") return "missing";
+  return event.extendedProperties?.private?.ulularCode === bookingCode
+    ? "owned"
+    : "foreign";
+}
+
+const FOREIGN_EVENT_ERROR =
+  "El evento de Google Calendar no corresponde a esta reserva.";
+
 export interface SyncBookingResult {
   ok: boolean;
   mode: "live" | "simulated";
@@ -212,20 +249,46 @@ export async function syncBookingToGoogleCalendar(
     const token = await fetchServiceAccountAccessToken(creds);
     const encodedCalId = encodeURIComponent(creds.calendarId);
 
+    const realEventId =
+      booking.google_event_id && !booking.google_event_id.startsWith("gcal-sim-")
+        ? booking.google_event_id
+        : null;
+    const ownership = realEventId
+      ? await checkEventOwnership(token, encodedCalId, realEventId, booking.code)
+      : "missing";
+
+    if (ownership === "foreign") {
+      return {
+        ok: false,
+        mode: "live",
+        action: shouldRemove ? "delete" : "upsert",
+        googleEventId: booking.google_event_id,
+        summary: payload.summary,
+        error: FOREIGN_EVENT_ERROR,
+      };
+    }
+
     if (shouldRemove) {
-      if (
-        booking.google_event_id &&
-        !booking.google_event_id.startsWith("gcal-sim-")
-      ) {
-        await fetch(
+      if (realEventId && ownership === "owned") {
+        const delRes = await fetch(
           `https://www.googleapis.com/calendar/v3/calendars/${encodedCalId}/events/${encodeURIComponent(
-            booking.google_event_id,
+            realEventId,
           )}`,
           {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` },
           },
         );
+        if (!delRes.ok && delRes.status !== 404 && delRes.status !== 410) {
+          return {
+            ok: false,
+            mode: "live",
+            action: "delete",
+            googleEventId: booking.google_event_id,
+            summary: payload.summary,
+            error: `Google Calendar API ${delRes.status}: ${await delRes.text()}`,
+          };
+        }
       }
       return {
         ok: true,
@@ -236,9 +299,9 @@ export async function syncBookingToGoogleCalendar(
       };
     }
 
-    const hasRealEventId =
-      booking.google_event_id &&
-      !booking.google_event_id.startsWith("gcal-sim-");
+    // Si el evento se borró a mano en Google Calendar, se vuelve a crear en vez
+    // de fallar para siempre con un PATCH a un id inexistente.
+    const hasRealEventId = realEventId !== null && ownership === "owned";
 
     const url = hasRealEventId
       ? `https://www.googleapis.com/calendar/v3/calendars/${encodedCalId}/events/${encodeURIComponent(

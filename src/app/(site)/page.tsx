@@ -24,6 +24,7 @@ import {
 import {
   buildServiceInquiryWhatsAppUrl,
   buildSpecialScheduleWhatsAppUrl,
+  buildTransportQuoteWhatsAppUrl,
 } from "@/lib/whatsapp";
 
 const ROOM_GEAR: {
@@ -132,7 +133,7 @@ const SERVICE_MODULES: {
 }[] = [
   {
     icon: "drums",
-    badge: "$150 / H · MÍN. 1 H",
+    badge: "$150 LA HORA",
     title: "sala de ensayo & maquetación",
     meta: "Backline incluido · Hasta 4 micrófonos · A/C · Recorrido 360°",
     summary:
@@ -232,6 +233,23 @@ const SERVICE_MODULES: {
       },
     ],
   },
+  {
+    icon: "truck",
+    badge: "LOCAL Y FORÁNEO",
+    title: "transporte de equipo de audio",
+    meta: "Caja cerrada · Querétaro y alrededores",
+    summary:
+      "¿Tienes equipo y no tienes cómo moverlo? Llevamos amplificadores, consolas, bocinas e instrumentos en camioneta de caja cerrada, con cuidado en el manejo y el acomodo. Ideal para ensayos, tocadas, eventos y traslados entre estudios.",
+    primaryHref: "/transporte",
+    primaryLabel: "Más información",
+    socialLinks: [
+      {
+        network: "whatsapp",
+        label: "Cotizar transporte de equipo por WhatsApp",
+        href: buildTransportQuoteWhatsAppUrl(),
+      },
+    ],
+  },
 ];
 
 export default function HomePage() {
@@ -260,16 +278,10 @@ export default function HomePage() {
         />
 
         <div className="ulular-scroll-fade relative z-10 flex flex-col items-center lg:items-start lg:max-w-[52%]">
-          <div className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              style={{ borderRadius: "9999px" }}
-              className="w-2 h-2 rounded-full bg-accent"
-            />
-            <p className="font-label-caps text-ash">
-              Centro, Querétaro · desde la escena
-            </p>
-          </div>
+          <p className="inline-flex items-center gap-1.5 font-label-caps text-ash">
+            <StudioIcon name="pin" className="w-4 h-4 text-accent" />
+            Querétaro, Centro
+          </p>
 
           <h1 aria-label="Ulular Sala de Ensayo" className="text-white m-0">
             <span
@@ -289,10 +301,6 @@ export default function HomePage() {
           </h1>
 
           <div className="ulular-fadeup-anim mt-5 lg:mt-7 flex flex-col items-center lg:items-start">
-            <p className="font-mono-specs text-sm sm:text-base text-ash mb-5">
-              ${DEFAULT_PRICE_PER_HOUR} / hora · mínimo 1 hora · 15 min de
-              tolerancia
-            </p>
             <div
               id="hero-cta-anchor"
               className="flex flex-wrap items-center justify-center lg:justify-start gap-3"
@@ -331,18 +339,8 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end mb-12">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  style={{ borderRadius: "9999px" }}
-                  className="w-2 h-2 rounded-full bg-accent"
-                />
-                <p className="font-label-caps text-ash">
-                  Acústica · Backline · Climatización · Recorrido 360°
-                </p>
-              </div>
-              <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] mt-2">
-                suena <span className="text-accent">fuerte.</span>
+              <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] text-bone">
+                equipamiento.
               </h2>
             </div>
 
@@ -356,9 +354,7 @@ export default function HomePage() {
                 <span className="text-2xl sm:text-3xl font-bold text-bone">
                   ${DEFAULT_PRICE_PER_HOUR} MXN
                 </span>
-                <span className="text-xs text-accent uppercase">
-                  / hora · mínimo 1 h
-                </span>
+                <span className="text-xs text-accent uppercase">/ hora</span>
               </div>
             </div>
           </div>
@@ -427,24 +423,14 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
             <div>
-              <div className="inline-flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  style={{ borderRadius: "9999px" }}
-                  className="w-2 h-2 rounded-full bg-accent"
-                />
-                <p className="font-label-caps text-ash">
-                  Estudio · Eventos · Producción 360°
-                </p>
-              </div>
-              <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] mt-2">
+              <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)]">
                 sala, backline, <span className="text-accent">live</span> y
                 foto.
               </h2>
             </div>
             <p className="font-mono-specs text-xs text-ash max-w-xs">
-              Desde ensayar por hora hasta sonorizar tu evento completo o grabar
-              tu Live Session en 360°.
+              Desde ensayar por hora hasta sonorizar tu evento completo, grabar
+              tu Live Session en 360° o mover tu equipo.
             </p>
           </div>
 
@@ -452,7 +438,7 @@ export default function HomePage() {
             {SERVICE_MODULES.map((srv) => (
               <article
                 key={srv.title}
-                className="group relative border-r border-b border-tolex bg-ink-2/40 hover:bg-ink-2 p-7 sm:p-10 flex flex-col justify-between gap-8 transition-colors"
+                className="group relative border-r border-b border-tolex bg-ink-2/40 hover:bg-ink-2 p-7 sm:p-10 flex flex-col justify-between gap-8 transition-colors md:odd:last:col-span-2"
               >
                 {/* Barra superior con acento activo en hover */}
                 <div className="absolute inset-x-0 top-0 h-[2px] bg-transparent group-hover:bg-accent transition-colors" />
@@ -488,7 +474,7 @@ export default function HomePage() {
                     </Button>
                   ) : (
                     <span className="font-mono-specs text-xs text-smoke uppercase">
-                      Contacto directo y galería
+                      Ve nuestro book en redes
                     </span>
                   )}
 
@@ -528,18 +514,8 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6 space-y-8">
             <div>
-              <div className="inline-flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  style={{ borderRadius: "9999px" }}
-                  className="w-2 h-2 rounded-full bg-accent"
-                />
-                <p className="font-label-caps text-ash">
-                  Disponibilidad semanal
-                </p>
-              </div>
-              <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] mt-2">
-                cuándo <span className="text-accent">suena.</span>
+              <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] text-bone">
+                horarios.
               </h2>
             </div>
 
@@ -575,9 +551,7 @@ export default function HomePage() {
                 <span className="font-label-caps text-[0.68rem] text-ash">
                   HORARIO DE SALA (QUERÉTARO)
                 </span>
-                <span className="font-mono-specs text-xs text-accent">
-                  BLOQUES DE 1 H
-                </span>
+
               </div>
               <div className="divide-y divide-tolex">
                 {SCHEDULE_DISPLAY.map((d) => (
@@ -638,15 +612,7 @@ export default function HomePage() {
       >
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5">
-            <div className="inline-flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                style={{ borderRadius: "9999px" }}
-                className="w-2 h-2 rounded-full bg-accent"
-              />
-              <p className="font-label-caps text-ash">Dónde estamos</p>
-            </div>
-            <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] mt-2">
+            <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)]">
               centro, <span className="text-accent">qro.</span>
             </h2>
             <p className="mt-4 text-bone text-lg">{ADDRESS.street}</p>

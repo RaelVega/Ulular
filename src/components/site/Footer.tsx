@@ -92,6 +92,12 @@ export function Footer() {
             >
               Live sessions y foto
             </Link>
+            <Link
+              href="/transporte"
+              className="text-sm hover:text-accent py-0.5"
+            >
+              Transporte de equipo
+            </Link>
             <Link href="/#eventos" className="text-sm hover:text-accent py-0.5">
               Eventos
             </Link>

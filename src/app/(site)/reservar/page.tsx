@@ -2,18 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { OccupancyWeek } from "@/components/site/OccupancyWeek";
 import { BrandIcon } from "@/components/ui/BrandIcon";
 import { Button } from "@/components/ui/Button";
 import { Orbits } from "@/components/ui/Orbits";
-import {
-  BOOKING_RULES,
-  DEFAULT_PRICE_PER_HOUR,
-  WHATSAPP_CHANNEL_URL,
-} from "@/lib/constants";
+import { BOOKING_RULES, WHATSAPP_CHANNEL_URL } from "@/lib/constants";
 import {
   bookingFormSchema,
   buildBookingIcsContent,
   calculateBookingTotal,
+  extractDateAndHoursFromBooking,
   formatBookingDateHuman,
   formatHourLabel,
   getDaySlotsAvailability,
@@ -22,11 +20,19 @@ import {
   pad2,
 } from "@/lib/bookings-engine";
 import {
-  createNewBooking,
-  loadStoredBlackouts,
-  loadStoredBookings,
-} from "@/lib/bookings-store";
-import type { BlackoutDateRow, BookingRow } from "@/lib/supabase/types";
+  addDaysToDateStr,
+  buildPublicWeekGrid,
+  weekStartMonday,
+} from "@/lib/agenda-grid";
+import { useLiveAgenda } from "@/lib/data/live";
+import { DEFAULT_SITE_SETTINGS, type SiteSettings } from "@/lib/data/mappers";
+import {
+  fetchDayAvailability,
+  fetchSiteSettings,
+  submitPublicBooking,
+  type Interval,
+} from "@/lib/data/public";
+import type { BookingRow } from "@/lib/supabase/types";
 import {
   buildBandToStudioBookingUrl,
   buildSpecialScheduleWhatsAppUrl,
@@ -38,6 +44,19 @@ const STEP_LABELS = [
   "3. Datos y reglas",
   "4. Reserva recibida",
 ] as const;
+
+/** Fecha `YYYY-MM-DD` en Querétaro sumando `daysFromToday` días. */
+function getQueretaroDateStr(daysFromToday: number): string {
+  const qroNow = new Date(Date.now() - 6 * 60 * 60 * 1000);
+  const dt = new Date(
+    Date.UTC(
+      qroNow.getUTCFullYear(),
+      qroNow.getUTCMonth(),
+      qroNow.getUTCDate() + daysFromToday,
+    ),
+  );
+  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+}
 
 function getUpcomingDateStrings(count: number = 14): {
   dateStr: string;
@@ -105,11 +124,30 @@ export default function ReservarPage() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [confirmKey, setConfirmKey] = useState(1);
 
-  const [bookings, setBookings] = useState<BookingRow[]>([]);
-  const [blackouts, setBlackouts] = useState<BlackoutDateRow[]>([]);
-  const [freeBusyIntervals, setFreeBusyIntervals] = useState<
-    { start: string; end: string }[]
-  >([]);
+  // Horarios ocupados (reservas) y bloqueados (panel + Google Calendar) del
+  // día elegido. Con Supabase vienen de la API: una sola agenda para todos.
+  const [occupied, setOccupied] = useState<Interval[]>([]);
+  const [blocked, setBlocked] = useState<Interval[]>([]);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(
+    null,
+  );
+  const [availabilityVersion, setAvailabilityVersion] = useState(0);
+  // Minicalendario semanal (paso 1): ocupación de 7 días, en vivo.
+  const [weekStart, setWeekStart] = useState<string>(() =>
+    weekStartMonday(firstOpenDay),
+  );
+  const [weekOccupied, setWeekOccupied] = useState<Interval[]>([]);
+  const [weekBlocked, setWeekBlocked] = useState<Interval[]>([]);
+  const [weekLoading, setWeekLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  // Precio, apartado y horario salen de Ajustes (BD con Supabase).
+  const [opSettings, setOpSettings] =
+    useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const pricePerHour = opSettings.pricePerHour;
+  const maxDateStr = useMemo(
+    () => getQueretaroDateStr(opSettings.maxDaysAhead),
+    [opSettings.maxDaysAhead],
+  );
 
   const [selectedDate, setSelectedDate] = useState<string>(firstOpenDay);
   const [selectedStartHour, setSelectedStartHour] = useState<number | null>(
@@ -129,46 +167,95 @@ export default function ReservarPage() {
   const [createdBooking, setCreatedBooking] = useState<BookingRow | null>(null);
 
   useEffect(() => {
-    const refresh = () => {
-      setBookings(loadStoredBookings());
-      setBlackouts(loadStoredBlackouts());
+    let active = true;
+    const refreshSettings = () => {
+      void fetchSiteSettings().then((s) => {
+        if (active) setOpSettings(s);
+      });
     };
-    refresh();
-    window.addEventListener("ulular-bookings-updated", refresh);
-    window.addEventListener("storage", refresh);
+    refreshSettings();
+    window.addEventListener("ulular-settings-updated", refreshSettings);
     return () => {
-      window.removeEventListener("ulular-bookings-updated", refresh);
-      window.removeEventListener("storage", refresh);
+      active = false;
+      window.removeEventListener("ulular-settings-updated", refreshSettings);
     };
   }, []);
 
+  // Cualquier reserva nueva o cancelada (de cualquier dispositivo) refresca
+  // el día elegido y la semana visible.
+  const { status: liveStatus } = useLiveAgenda("public", () =>
+    setAvailabilityVersion((v) => v + 1),
+  );
+
   useEffect(() => {
     let active = true;
-    fetch(`/api/calendar/freebusy?date=${encodeURIComponent(selectedDate)}`)
-      .then((r) => r.json())
-      .then((data: { busy?: { start: string; end: string }[] }) => {
-        if (active && Array.isArray(data?.busy)) {
-          setFreeBusyIntervals(data.busy);
-        }
-      })
-      .catch(() => {
-        if (active) setFreeBusyIntervals([]);
-      });
+    setWeekLoading(true);
+    void fetchDayAvailability(weekStart, 7).then((res) => {
+      if (!active) return;
+      setWeekLoading(false);
+      if (!res.ok) return;
+      setWeekOccupied(res.occupied);
+      setWeekBlocked(res.blocked);
+    });
     return () => {
       active = false;
     };
-  }, [selectedDate]);
+  }, [weekStart, availabilityVersion]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchDayAvailability(selectedDate).then((res) => {
+      if (!active) return;
+      if (!res.ok) {
+        setAvailabilityError(res.error);
+        return;
+      }
+      setAvailabilityError(null);
+      setOccupied(res.occupied);
+      setBlocked(res.blocked);
+      if (res.settings) {
+        setOpSettings((prev) => ({ ...prev, ...res.settings }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedDate, availabilityVersion]);
 
   const daySlots = useMemo(
     () =>
       getDaySlotsAvailability({
         dateStr: selectedDate,
-        bookings,
-        blackouts,
-        freeBusyIntervals,
+        openHours: opSettings.openHours,
+        bookings: [],
+        occupiedIntervals: occupied,
+        freeBusyIntervals: blocked,
+        pendingTtlHours: opSettings.pendingTtlHours,
       }),
-    [selectedDate, bookings, blackouts, freeBusyIntervals],
+    [selectedDate, occupied, blocked, opSettings.openHours, opSettings.pendingTtlHours],
   );
+
+  const weekGrid = useMemo(
+    () =>
+      buildPublicWeekGrid({
+        startDate: weekStart,
+        openHours: opSettings.openHours,
+        occupied: weekOccupied,
+        blocked: weekBlocked,
+        pendingTtlHours: opSettings.pendingTtlHours,
+        maxDateStr,
+      }),
+    [weekStart, weekOccupied, weekBlocked, opSettings.openHours, opSettings.pendingTtlHours, maxDateStr],
+  );
+  const currentWeekStart = weekStartMonday(upcomingDays[0]?.dateStr ?? weekStart);
+  const weekLabel = useMemo(() => {
+    const first = weekGrid.days[0];
+    const last = weekGrid.days.at(-1);
+    if (!first || !last) return "";
+    return first.monthShort === last.monthShort
+      ? `${first.dayNum}–${last.dayNum} ${last.monthShort}`
+      : `${first.dayNum} ${first.monthShort} – ${last.dayNum} ${last.monthShort}`;
+  }, [weekGrid.days]);
 
   const maxConsecutive = useMemo(() => {
     if (selectedStartHour === null) return 0;
@@ -185,15 +272,29 @@ export default function ReservarPage() {
 
   const isMonday = isMondayDateStr(selectedDate);
   const dateHuman = formatBookingDateHuman(selectedDate);
-  const totalAmount = calculateBookingTotal(
-    selectedHours,
-    DEFAULT_PRICE_PER_HOUR,
-  );
+  const totalAmount = calculateBookingTotal(selectedHours, pricePerHour);
 
   const handleSelectDate = (dateStr: string) => {
     setSelectedDate(dateStr);
     setSelectedStartHour(null);
     setFormError(null);
+    setWeekStart(weekStartMonday(dateStr));
+  };
+
+  /** Toque en un cuadro libre del minicalendario: elige día + hora y pasa al paso 2. */
+  const handleSelectWeekCell = (dateStr: string, hour: number) => {
+    const day = weekGrid.days.find((d) => d.dateStr === dateStr);
+    let free = 0;
+    for (const c of day?.cells ?? []) {
+      if (c.hour < hour) continue;
+      if (c.state !== "free") break;
+      free += 1;
+    }
+    setSelectedDate(dateStr);
+    setSelectedStartHour(hour);
+    setSelectedHours(Math.min(2, Math.max(1, free)));
+    setFormError(null);
+    setStep(2);
   };
 
   const handleSelectHour = (hour: number) => {
@@ -203,8 +304,9 @@ export default function ReservarPage() {
     setFormError(null);
   };
 
-  const handleSubmitBooking = (e: FormEvent) => {
+  const handleSubmitBooking = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError(null);
 
     if (selectedStartHour === null) {
@@ -230,19 +332,26 @@ export default function ReservarPage() {
       return;
     }
 
-    const result = createNewBooking({
-      bandName: parsed.data.bandName,
-      contactName: parsed.data.contactName,
-      phone: parsed.data.phone,
-      dateStr: parsed.data.dateStr,
-      startHour: parsed.data.startHour,
-      hours: parsed.data.hours,
-      notes: parsed.data.notes,
-      source: "web",
-    });
+    setSubmitting(true);
+    const result = await submitPublicBooking(
+      {
+        bandName: parsed.data.bandName,
+        contactName: parsed.data.contactName,
+        phone: parsed.data.phone,
+        dateStr: parsed.data.dateStr,
+        startHour: parsed.data.startHour,
+        hours: parsed.data.hours,
+        notes: parsed.data.notes,
+        acceptRules: true,
+      },
+      pricePerHour,
+    );
+    setSubmitting(false);
 
     if (!result.ok) {
       setFormError(result.error);
+      // Si alguien más tomó el horario, refrescar la disponibilidad.
+      setAvailabilityVersion((v) => v + 1);
       return;
     }
 
@@ -269,22 +378,11 @@ export default function ReservarPage() {
       {/* Encabezado + Stepper A8 */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-tolex pb-8">
         <div>
-          <div className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              style={{ borderRadius: "9999px" }}
-              className="w-2 h-2 rounded-full bg-accent"
-            />
-            <p className="font-label-caps text-ash">
-              Sistema de reservas en línea · Querétaro
-            </p>
-          </div>
-          <h1 className="font-display-title text-[clamp(2.5rem,7vw,4.75rem)] mt-2">
+          <h1 className="font-display-title text-[clamp(2.5rem,7vw,4.75rem)]">
             reserva tu <span className="text-accent">ensayo.</span>
           </h1>
           <p className="font-mono-specs text-xs sm:text-sm text-ash mt-2">
-            ${DEFAULT_PRICE_PER_HOUR} MXN / hora · mínimo 1 h · bloques de 1 h ·
-            15 min de tolerancia
+            ${pricePerHour} MXN la hora
           </p>
         </div>
 
@@ -355,6 +453,7 @@ export default function ReservarPage() {
                     type="date"
                     value={selectedDate}
                     min={upcomingDays[0]?.dateStr}
+                    max={maxDateStr}
                     onChange={(e) =>
                       e.target.value && handleSelectDate(e.target.value)
                     }
@@ -406,6 +505,26 @@ export default function ReservarPage() {
                 })}
               </div>
 
+              {/* Minicalendario semanal en vivo: qué horas ya están tomadas */}
+              <div className="border-t border-tolex pt-5">
+                <OccupancyWeek
+                  hours={weekGrid.hours}
+                  days={weekGrid.days}
+                  weekLabel={weekLabel}
+                  selectedDate={selectedDate}
+                  selectedStartHour={selectedStartHour}
+                  selectedHours={selectedHours}
+                  status={liveStatus}
+                  loading={weekLoading}
+                  canPrev={weekStart > currentWeekStart}
+                  canNext={addDaysToDateStr(weekStart, 7) <= maxDateStr}
+                  onPrev={() => setWeekStart((w) => addDaysToDateStr(w, -7))}
+                  onNext={() => setWeekStart((w) => addDaysToDateStr(w, 7))}
+                  onSelectDay={handleSelectDate}
+                  onSelectCell={handleSelectWeekCell}
+                />
+              </div>
+
               {/* Si eligen LUNES: mostrar aviso de reserva anticipada por WhatsApp */}
               {isMonday ? (
                 <div className="border-l-2 border-accent bg-ink p-6 space-y-4">
@@ -444,8 +563,7 @@ export default function ReservarPage() {
                       {dateHuman}
                     </p>
                     <p className="font-mono-specs text-xs text-accent mt-1">
-                      {daySlots.filter((s) => s.available).length} bloques de 1
-                      h disponibles
+                      {daySlots.filter((s) => s.available).length} horas disponibles
                     </p>
                   </div>
 
@@ -463,7 +581,7 @@ export default function ReservarPage() {
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-tolex pb-4">
                 <div>
                   <p className="font-mono-specs text-xs uppercase tracking-[0.14em] text-accent">
-                    Paso 02 · Horario y bloques de 1 h
+                    Paso 02 · Horario
                   </p>
                   <h2 className="font-display-title text-2xl sm:text-3xl text-bone mt-1">
                     {dateHuman}
@@ -477,6 +595,22 @@ export default function ReservarPage() {
                   ← Cambiar día
                 </button>
               </div>
+
+              {availabilityError && (
+                <div
+                  role="alert"
+                  className="p-3 border border-bone/60 bg-ink font-mono-specs text-xs text-bone flex flex-wrap items-center justify-between gap-3"
+                >
+                  <span>▪ {availabilityError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAvailabilityVersion((v) => v + 1)}
+                    className="underline text-ash hover:text-bone cursor-pointer"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              )}
 
               <div>
                 <p className="font-mono-specs text-xs uppercase tracking-[0.12em] text-ash mb-3">
@@ -540,7 +674,7 @@ export default function ReservarPage() {
               {selectedStartHour !== null && maxConsecutive > 0 && (
                 <div className="border-t border-tolex pt-6 space-y-4">
                   <p className="font-mono-specs text-xs uppercase tracking-[0.12em] text-ash">
-                    2. ¿Cuántas horas seguidas van a ensayar? (mínimo 1 h):
+                    2. ¿Cuántas horas seguidas van a ensayar?
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {Array.from(
@@ -548,10 +682,7 @@ export default function ReservarPage() {
                       (_, i) => i + 1,
                     ).map((h) => {
                       const active = selectedHours === h;
-                      const price = calculateBookingTotal(
-                        h,
-                        DEFAULT_PRICE_PER_HOUR,
-                      );
+                      const price = calculateBookingTotal(h, pricePerHour);
                       return (
                         <button
                           key={h}
@@ -709,11 +840,18 @@ export default function ReservarPage() {
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                 <p className="font-mono-specs text-xs text-ash">
-                  Tu horario quedará apartado por 24 h mientras el estudio
-                  confirma.
+                  Tu horario quedará apartado por {opSettings.pendingTtlHours} h
+                  mientras el estudio confirma.
                 </p>
-                <Button type="submit" className="w-full sm:w-auto">
-                  Apartar horario (${totalAmount} MXN)
+                <Button
+                  type="submit"
+                  className="w-full sm:w-auto"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                >
+                  {submitting
+                    ? "Apartando horario..."
+                    : `Apartar horario ($${totalAmount} MXN)`}
                 </Button>
               </div>
             </form>
@@ -762,17 +900,20 @@ export default function ReservarPage() {
               {/* Acciones principales: WhatsApp + Página de estado + .ics */}
               <div className="flex flex-wrap items-center gap-3">
                 <a
-                  href={buildBandToStudioBookingUrl({
-                    bandName: createdBooking.band_name,
-                    dateLabel: dateHuman,
-                    startTime: formatHourLabel(selectedStartHour ?? 18),
-                    endTime: formatHourLabel(
-                      (selectedStartHour ?? 18) + createdBooking.hours,
-                    ),
-                    hours: createdBooking.hours,
-                    total: createdBooking.total,
-                    code: createdBooking.code,
-                  })}
+                  href={(() => {
+                    // Datos tomados de la reserva creada: si la banda vuelve al
+                    // paso 1 y cambia de día, el mensaje no debe cambiar.
+                    const info = extractDateAndHoursFromBooking(createdBooking);
+                    return buildBandToStudioBookingUrl({
+                      bandName: createdBooking.band_name,
+                      dateLabel: formatBookingDateHuman(info.dateStr),
+                      startTime: info.startLabel,
+                      endTime: info.endLabel,
+                      hours: createdBooking.hours,
+                      total: createdBooking.total,
+                      code: createdBooking.code,
+                    });
+                  })()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 bg-accent px-5 py-3.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-white hover:opacity-90 transition-opacity"
@@ -868,7 +1009,7 @@ export default function ReservarPage() {
               <div className="py-3 flex items-center justify-between gap-2 text-sm">
                 <span className="text-ash">TOTAL</span>
                 <span className="text-accent font-bold text-base">
-                  ${selectedStartHour !== null ? totalAmount : DEFAULT_PRICE_PER_HOUR}{" "}
+                  ${selectedStartHour !== null ? totalAmount : pricePerHour}{" "}
                   MXN
                 </span>
               </div>

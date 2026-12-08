@@ -1,20 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { EVENT_TAGS, type UlularEvent } from "@/lib/constants";
 import {
-  DEFAULT_EVENTS,
-  EVENT_TAGS,
-  type UlularEvent,
-} from "@/lib/constants";
+  deleteEvent,
+  listAdminEvents,
+  loadSampleEvents,
+  saveEvent,
+} from "@/lib/data/admin";
 import {
   formatEventDateLabel,
   isUpcomingEvent,
-  loadStoredEvents,
-  saveStoredEvents,
   splitEventsByDate,
 } from "@/lib/events-store";
-import { Button } from "@/components/ui/Button";
+import {
+  AdminButton,
+  AdminLinkButton,
+  AdminPageHeader,
+} from "@/components/admin/ui";
 import { StudioIcon } from "@/components/ui/StudioIcon";
 
 const EMPTY_FORM: Omit<UlularEvent, "id"> = {
@@ -37,13 +40,28 @@ export default function AdminEventosPage() {
   const [form, setForm] = useState<Omit<UlularEvent, "id">>(EMPTY_FORM);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  const reload = () => {
+    listAdminEvents()
+      .then(setEvents)
+      .catch((err: unknown) =>
+        setFeedback(
+          err instanceof Error ? err.message : "No se pudieron cargar los eventos.",
+        ),
+      );
+  };
+
   useEffect(() => {
-    setEvents(loadStoredEvents());
+    reload();
   }, []);
 
   const handleFlyerUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // El flyer se guarda embebido en el evento; imágenes grandes inflan la BD.
+    if (file.size > 1_500_000) {
+      setFeedback("El flyer pesa más de 1.5 MB. Comprímelo o usa una URL.");
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -53,15 +71,14 @@ export default function AdminEventosPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.title.trim() || !form.date || !form.time || !form.venue.trim()) {
       setFeedback("Completa título, fecha, hora y lugar.");
       return;
     }
 
-    const clean: UlularEvent = {
-      id: editingId ?? `evt-${Date.now()}`,
+    const clean: Omit<UlularEvent, "id"> = {
       title: form.title.trim().toLowerCase(),
       date: form.date,
       time: form.time,
@@ -73,12 +90,12 @@ export default function AdminEventosPage() {
         : undefined,
     };
 
-    const next = editingId
-      ? events.map((ev) => (ev.id === editingId ? clean : ev))
-      : [clean, ...events];
-
-    setEvents(next);
-    saveStoredEvents(next);
+    const res = await saveEvent(clean, editingId ?? undefined);
+    if (!res.ok) {
+      setFeedback(res.error);
+      return;
+    }
+    reload();
     setEditingId(null);
     setForm(EMPTY_FORM);
     setFeedback(
@@ -103,10 +120,13 @@ export default function AdminEventosPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleDelete = (id: string) => {
-    const next = events.filter((ev) => ev.id !== id);
-    setEvents(next);
-    saveStoredEvents(next);
+  const handleDelete = async (id: string) => {
+    const res = await deleteEvent(id);
+    if (!res.ok) {
+      setFeedback(res.error);
+      return;
+    }
+    reload();
     if (editingId === id) {
       setEditingId(null);
       setForm(EMPTY_FORM);
@@ -114,36 +134,34 @@ export default function AdminEventosPage() {
     setFeedback("Evento eliminado.");
   };
 
-  const handleResetDemo = () => {
-    setEvents(DEFAULT_EVENTS);
-    saveStoredEvents(DEFAULT_EVENTS);
+  const handleResetDemo = async () => {
+    const res = await loadSampleEvents();
+    if (!res.ok) {
+      setFeedback(res.error);
+      return;
+    }
+    reload();
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setFeedback("Se restauraron los eventos de ejemplo.");
+    setFeedback("Se cargaron los eventos de ejemplo.");
   };
 
   const { upcoming, past } = splitEventsByDate(events);
 
   return (
-    <div className="max-w-5xl">
-      <div className="pb-6 border-b border-tolex flex items-center justify-between gap-4">
-        <div>
-          <p className="font-label-caps text-accent">Cartelera</p>
-          <h1 className="font-display-title text-3xl sm:text-4xl mt-1">
-            gestor de eventos.
-          </h1>
-        </div>
-        <Link
-          href="/#eventos"
-          aria-label="Ver cartelera en el sitio"
-          title="Ver en el sitio"
-          className="inline-flex items-center justify-center w-10 h-10 border border-tolex text-bone hover:border-accent hover:text-accent transition-colors"
-        >
-          <StudioIcon name="external" className="w-4 h-4" />
-        </Link>
-      </div>
+    <div className="max-w-6xl space-y-8">
+      <AdminPageHeader
+        eyebrow={`Cartelera · ${upcoming.length} próximos`}
+        title="eventos."
+        actions={
+          <AdminLinkButton href="/#eventos" variant="quiet">
+            <StudioIcon name="external" className="w-4 h-4" />
+            Ver en el sitio
+          </AdminLinkButton>
+        }
+      />
 
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Formulario Crear / Editar (sin caja tarjeta, separado por línea vertical) */}
         <form
           onSubmit={handleSubmit}
@@ -181,7 +199,7 @@ export default function AdminEventosPage() {
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder="Ej. noche de open mic & pizza"
-              className="w-full min-h-[46px] px-3 bg-ink-2 border border-tolex text-bone text-base focus:border-accent"
+              className="w-full min-h-[46px] px-3 bg-ink-2 border border-tolex text-bone text-base focus:border-bone"
             />
           </div>
 
@@ -322,14 +340,14 @@ export default function AdminEventosPage() {
           </div>
 
           {feedback && (
-            <p className="font-mono-specs text-xs border-l-2 border-accent pl-3 py-1 text-bone">
+            <p className="font-mono-specs text-xs border-l-2 border-bone pl-3 py-1 text-bone">
               ✓ {feedback}
             </p>
           )}
 
-          <Button type="submit" className="w-full">
+          <AdminButton type="submit" variant="primary" className="w-full">
             {editingId ? "Guardar cambios" : "Publicar evento"}
-          </Button>
+          </AdminButton>
         </form>
 
         {/* Lista de eventos Próximos y Pasados en filas (sin tarjetas) */}
@@ -416,7 +434,7 @@ function EventAdminRow({
             <span
               className={`font-mono-specs text-[0.65rem] px-1.5 py-0.5 border ${
                 upcoming
-                  ? "border-accent text-accent bg-accent-soft"
+                  ? "border-bone bg-bone text-ink"
                   : "border-dashed border-smoke text-ash"
               }`}
             >
@@ -442,7 +460,7 @@ function EventAdminRow({
           onClick={onEdit}
           aria-label={`Editar ${event.title}`}
           title="Editar evento"
-          className="inline-flex items-center justify-center w-10 h-10 border border-tolex bg-ink-2 text-bone hover:border-accent hover:text-accent cursor-pointer transition-colors"
+          className="inline-flex items-center justify-center w-10 h-10 border border-tolex bg-ink-2 text-bone hover:border-bone hover:text-bone cursor-pointer transition-colors"
         >
           <StudioIcon name="edit" className="w-4 h-4" />
         </button>

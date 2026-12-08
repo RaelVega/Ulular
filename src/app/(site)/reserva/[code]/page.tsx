@@ -18,10 +18,12 @@ import {
   extractDateAndHoursFromBooking,
   formatBookingDateHuman,
 } from "@/lib/bookings-engine";
+import { DEFAULT_CANCEL_NOTICE_HOURS } from "@/lib/constants";
 import {
-  cancelBookingByCode,
-  findBookingByCode,
-} from "@/lib/bookings-store";
+  cancelPublicBooking,
+  fetchBookingByCode,
+  fetchSiteSettings,
+} from "@/lib/data/public";
 import type { BookingRow, BookingStatus } from "@/lib/supabase/types";
 import { buildBandToStudioBookingUrl } from "@/lib/whatsapp";
 
@@ -79,16 +81,40 @@ export default function ReservaStatusPage() {
   const [loaded, setLoaded] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [phoneLast4, setPhoneLast4] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelNoticeHours, setCancelNoticeHours] = useState(
+    DEFAULT_CANCEL_NOTICE_HOURS,
+  );
 
   useEffect(() => {
+    let active = true;
+    void fetchSiteSettings().then((s) => {
+      if (active) setCancelNoticeHours(s.cancelNoticeHours);
+    });
     const refresh = () => {
-      setBooking(findBookingByCode(codeParam));
-      setLoaded(true);
+      fetchBookingByCode(codeParam)
+        .then((b) => {
+          if (!active) return;
+          setBooking(b);
+          setLoadError(null);
+        })
+        .catch((err: unknown) => {
+          if (!active) return;
+          setLoadError(
+            err instanceof Error ? err.message : "No pudimos consultar tu reserva.",
+          );
+        })
+        .finally(() => {
+          if (active) setLoaded(true);
+        });
     };
     refresh();
     window.addEventListener("ulular-bookings-updated", refresh);
     window.addEventListener("storage", refresh);
     return () => {
+      active = false;
       window.removeEventListener("ulular-bookings-updated", refresh);
       window.removeEventListener("storage", refresh);
     };
@@ -102,6 +128,22 @@ export default function ReservaStatusPage() {
           <p className="font-mono-specs text-xs uppercase text-ash">
             Buscando código {codeParam}...
           </p>
+        </div>
+      </section>
+    );
+  }
+
+  if (!booking && loadError) {
+    return (
+      <section className="px-5 sm:px-8 lg:px-16 pt-[calc(6rem+env(safe-area-inset-top))] pb-24 max-w-4xl mx-auto">
+        <div role="alert" className="border border-tolex bg-ink-2 p-8 sm:p-12 space-y-5">
+          <p className="font-mono-specs text-xs uppercase tracking-[0.15em] text-ash">
+            Consulta de estado · {codeParam}
+          </p>
+          <p className="text-sm text-bone max-w-xl">{loadError}</p>
+          <Button href={`/reserva/${encodeURIComponent(codeParam)}`} variant="ghost" withLed={false}>
+            Reintentar
+          </Button>
         </div>
       </section>
     );
@@ -144,7 +186,11 @@ export default function ReservaStatusPage() {
   const isActive =
     booking.status === "pending" || booking.status === "confirmed";
   const wouldBeLateCancel =
-    evaluateCancellationStatus(booking.starts_at) === "late_cancel";
+    evaluateCancellationStatus(
+      booking.starts_at,
+      Date.now(),
+      cancelNoticeHours,
+    ) === "late_cancel";
 
   const handleDownloadIcs = () => {
     const ics = buildBookingIcsContent(booking);
@@ -159,11 +205,15 @@ export default function ReservaStatusPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleConfirmCancel = () => {
-    const res = cancelBookingByCode(booking.code);
+  const handleConfirmCancel = async () => {
+    if (cancelling) return;
+    setCancelling(true);
+    const res = await cancelPublicBooking(booking.code, phoneLast4);
+    setCancelling(false);
     if (res.ok) {
       setBooking(res.booking);
       setConfirmCancelOpen(false);
+      setPhoneLast4("");
       setFeedback(
         res.booking.status === "late_cancel"
           ? "Tu reserva quedó cancelada (registrada como cancelación con menos de 24 h)."
@@ -208,7 +258,7 @@ export default function ReservaStatusPage() {
           {statusMeta.description}
         </p>
 
-        {feedback && (
+        {feedback && !confirmCancelOpen && (
           <div className="border-l-2 border-accent bg-ink p-4 font-mono-specs text-xs text-bone">
             {feedback}
           </div>
@@ -314,13 +364,39 @@ export default function ReservaStatusPage() {
                 ? "Las cancelaciones se solicitan con al menos 24 horas de anticipación. Si cancelas ahora, quedará registrada como cancelación tardía."
                 : "Estás a más de 24 horas de tu ensayo. Tu horario se liberará sin penalización."}
             </p>
+            <label className="block max-w-xs">
+              <span className="font-mono-specs text-xs text-bone block mb-1.5">
+                Para confirmar, escribe los últimos 4 dígitos del WhatsApp con
+                el que reservaste:
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                pattern="[0-9]{4}"
+                value={phoneLast4}
+                onChange={(e) =>
+                  setPhoneLast4(e.target.value.replace(/\D/g, "").slice(0, 4))
+                }
+                placeholder="0000"
+                aria-label="Últimos 4 dígitos de tu WhatsApp"
+                className="w-full min-h-[44px] px-3.5 bg-ink-2 border border-tolex text-bone font-mono-specs text-base tracking-[0.3em] focus:border-bone"
+              />
+            </label>
+            {feedback && confirmCancelOpen && (
+              <p role="alert" className="font-mono-specs text-xs text-bone">
+                ▪ {feedback}
+              </p>
+            )}
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
+                disabled={cancelling || phoneLast4.length !== 4}
                 onClick={handleConfirmCancel}
-                className="bg-[#EF4444] px-4 py-2.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.12em] text-white cursor-pointer"
+                className="bg-[#EF4444] px-4 py-2.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.12em] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Sí, cancelar ensayo
+                {cancelling ? "Cancelando..." : "Sí, cancelar ensayo"}
               </button>
               <button
                 type="button"

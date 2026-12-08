@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     template: "%s · Ulular Sala de Ensayo",
   },
   description:
-    "Sala de ensayo en Querétaro ($150/h, mínimo 1 hora). Renta de backline, fotografía y sesiones en vivo. Aparta tu horario en línea.",
+    "Sala de ensayo en Querétaro ($150 la hora). Renta de backline, fotografía y sesiones en vivo. Aparta tu horario en línea.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

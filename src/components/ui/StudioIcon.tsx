@@ -18,7 +18,10 @@ export type StudioIconName =
   | "settings"
   | "dashboard"
   | "back"
-  | "expand";
+  | "expand"
+  | "speaker"
+  | "truck"
+  | "pin";
 
 export function StudioIcon({
   name,
@@ -199,6 +202,33 @@ export function StudioIcon({
       return (
         <svg {...baseProps}>
           <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+      );
+
+    case "speaker":
+      return (
+        <svg {...baseProps}>
+          <rect x="5" y="2.5" width="14" height="19" />
+          <circle cx="12" cy="7.5" r="1.8" />
+          <circle cx="12" cy="15" r="4" />
+          <circle cx="12" cy="15" r="1.2" />
+        </svg>
+      );
+
+    case "truck":
+      return (
+        <svg {...baseProps}>
+          <path d="M2 6h12v10H2zM14 9h4.5l3.5 3.5V16h-8" />
+          <circle cx="6.5" cy="17.5" r="1.8" />
+          <circle cx="17.5" cy="17.5" r="1.8" />
+        </svg>
+      );
+
+    case "pin":
+      return (
+        <svg {...baseProps}>
+          <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+          <circle cx="12" cy="10" r="2.3" />
         </svg>
       );
 

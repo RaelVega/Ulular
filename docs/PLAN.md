@@ -108,8 +108,11 @@ flowchart LR
 ## Modelo de datos
 
 Definido en las migraciones SQL:
-- `supabase/migrations/0001_ulular_schema.sql`
+- `supabase/migrations/0001_init.sql` (esquema + RLS + EXCLUDE)
 - `supabase/migrations/0002_staff_roles.sql` (roles `developer | superadmin | admin` + helpers RLS `is_staff()` y `is_superadmin()`)
+- `supabase/migrations/0003_supabase_live.sql` (staff por correo, expiración de pending)
+- `supabase/migrations/0004_api_grants.sql` (permisos de tabla para la Data API)
+- `supabase/migrations/0005_realtime_busy_slots.sql` (espejo público `busy_slots` + Realtime)
 
 La constraint `EXCLUDE USING gist (tstzrange(starts_at, ends_at) with &&) WHERE (status IN ('pending','confirmed'))` hace **imposible la doble reserva** a nivel de base de datos.
 

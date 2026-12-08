@@ -49,6 +49,11 @@ Palabras clave: *vibración · eco · túnel · tolex · rejilla · specs · alt
 | No-show | Patrón de rayado diagonal en gris + texto |
 | Error de formulario | Borde `white` de 2px + ícono "!" + mensaje debajo |
 
+**Excepción aprobada (dic 2026): color por banda en el panel admin.**
+Solo en el calendario y las listas del panel (nunca en el sitio público), cada banda tiene un color pastel propio
+(`src/lib/band-colors.ts`) para reconocerla de un vistazo. El color identifica a la banda; el **estado** se sigue
+comunicando por forma: relleno = confirmada, borde punteado = por confirmar, gris con barra lateral del color de la banda = completada, rayado + tachado = no llegó, rayado sin color = bloqueo.
+
 ### 2.2 Tipografía
 
 | Rol | Familia (Google Fonts, vía `next/font`) | Uso | Estilo |
@@ -263,6 +268,7 @@ Estados según la tabla de §2.1.
 - ❌ `rounded-xl`, `rounded-2xl`, píldoras (excepto círculos reales)
 - ❌ Sombras suaves tipo `shadow-lg`
 - ❌ Hero centrado con dos botones lado a lado y un subtítulo gris
+- ❌ Título de una sola palabra en color de acento: va en `bone` (blanco en oscuro, negro en claro). El acento solo resalta una palabra dentro de un título de varias.
 - ❌ Grids de 3 cards iguales con ícono arriba
 - ❌ Inter, Roboto o fuentes del sistema como fuente visible
 - ❌ Emojis decorativos en la UI pública

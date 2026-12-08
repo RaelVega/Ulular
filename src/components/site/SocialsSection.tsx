@@ -82,18 +82,8 @@ export function SocialsSection() {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <div className="inline-flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                style={{ borderRadius: "9999px" }}
-                className="w-2 h-2 rounded-full bg-accent"
-              />
-              <p className="font-label-caps text-ash">
-                Comunidad y canales oficiales
-              </p>
-            </div>
-            <h2 className="font-display-title text-[clamp(2.25rem,6vw,4rem)] mt-2">
-              sigue el <span className="text-accent">ruido.</span>
+            <h2 className="font-display-title text-[clamp(2.25rem,6vw,4rem)]">
+              redes y <span className="text-accent">contacto.</span>
             </h2>
           </div>
 
@@ -107,7 +97,7 @@ export function SocialsSection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 border-t border-l border-tolex">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-tolex">
           {items.map((item) => (
             <a
               key={item.name}
@@ -125,7 +115,10 @@ export function SocialsSection() {
                   <p className="font-label-caps text-[0.68rem] text-ash group-hover:text-accent transition-colors">
                     {item.name}
                   </p>
-                  <p className="font-display-title text-xl sm:text-2xl text-bone truncate mt-0.5">
+                  <p
+                    className="font-display-title text-lg sm:text-xl text-bone [overflow-wrap:anywhere] mt-1"
+                    style={{ lineHeight: 1.2 }}
+                  >
                     {item.handle.toLowerCase()}
                   </p>
                 </div>
@@ -154,7 +147,10 @@ export function SocialsSection() {
                 <p className="font-label-caps text-[0.68rem] text-[#25D366]">
                   Canal de difusión
                 </p>
-                <p className="font-display-title text-xl sm:text-2xl text-bone truncate mt-0.5">
+                <p
+                    className="font-display-title text-lg sm:text-xl text-bone [overflow-wrap:anywhere] mt-1"
+                    style={{ lineHeight: 1.2 }}
+                  >
                   comunidad ulular
                 </p>
               </div>

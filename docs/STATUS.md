@@ -1,6 +1,6 @@
 # Estado del Proyecto — Ulular Sala de Ensayo
 
-> Última actualización: 2026-12-05 · Rama: `main` · Repo: `https://github.com/RaelVega/Ulular`
+> Última actualización: 2026-12-08 · Rama: `main` · Repo: `https://github.com/RaelVega/Ulular`
 
 ---
 
@@ -10,17 +10,17 @@
 |---|---|---|
 | Framework | Next.js 15 (App Router) + TypeScript estricto | ✅ Activo |
 | Estilos | Tailwind CSS v4 (tokens en `src/app/globals.css` vía `@theme`) | ✅ Activo |
-| Base de datos | Supabase (Postgres + RLS) | 🔴 Sin configurar (usando `localStorage`) |
-| Auth | Supabase Auth + Google OAuth | 🟡 Modo demo local (selector de cuentas + PIN) |
+| Base de datos | Supabase (Postgres + RLS + Realtime) | ✅ Proyecto `kzgczllofauwfbaypfjt`, migraciones 0001–0005 aplicadas. Sin variables → modo demo `localStorage` |
+| Auth | Supabase Auth + Google OAuth | ✅ Funciona con `raelvega33@gmail.com` (app OAuth en modo Prueba); en modo demo: selector + PIN |
 | Calendar | Google Calendar API (Service Account) | 🟡 Modo simulado (`sim-ul-...`) |
 | Hosting | Vercel | 🔴 Sin deploy |
-| Tests | Vitest (21 tests / 6 suites passing) · Playwright (pendiente) | 🟡 Unitarios al 100% |
+| Tests | Vitest (69 tests / 11 suites) · E2E Playwright en modo demo (26/26) | 🟡 Falta E2E contra Supabase real |
 
 ---
 
 ## Configuración de Pruebas Activa (`.env.local`)
 
-- **WhatsApp pruebas Rael:** `524425628121` (producción sala: `524424067325`)
+- **WhatsApp:** ya es el de la sala, `524424067325` (2026-12-08). El de pruebas de Rael ya no aparece en el sitio.
 - **Google Calendar pruebas:** `raelvega33@gmail.com`
 
 ---
@@ -41,13 +41,22 @@
 - `src/lib/reviews-store.ts`, `src/app/api/reviews/google/route.ts`, `src/components/site/GoogleReviewsSection.tsx`.
 - Actualmente usa **6 reseñas ficticias (placeholder)** en modo `"curated"` hasta conectar `GOOGLE_MAPS_API_KEY` o cargar las reseñas reales.
 
+### Transporte de equipo de audio (nuevo servicio)
+- Página `/transporte` (`src/app/(site)/transporte/page.tsx`), fotos B/N en `public/transporte/`, tarjeta en Servicios del home y links en menú/footer.
+- WhatsApp de cotización: `TRANSPORT_WHATSAPP_NUMBER = 524424067325` (442 406 7325, confirmado) en `src/lib/constants.ts`.
+
+### Modo Supabase vs. modo demo
+- `isSupabaseConfigured()` (`src/lib/supabase/config.ts`) decide. Las páginas usan `src/lib/data/{public,admin,auth}.ts`, que tienen la misma interfaz en los dos modos.
+- Lógica de servidor en `src/lib/server/booking-service.ts` (probada con BD en memoria) y `supabase-backend.ts` (service role, solo route handlers).
+
 ### Roles y Auth Admin
 - Roles definidos en `src/lib/supabase/types.ts`: `developer | superadmin | admin`.
 - Staff por defecto:
   - `raelvega33@gmail.com` → `developer`
-  - `ulularsaladeensayo@gmail.com` → `superadmin`
-  - `staff.ulular@gmail.com` → `admin` (solo lectura en ajustes, no gestiona staff ni reseñas, sí eventos y reservas)
-- Migración SQL lista en `supabase/migrations/0002_staff_roles.sql`.
+  - `ulularsala@gmail.com` → `superadmin` (correo real de la sala)
+  - Rol `admin` (staff de cabina): solo lectura en ajustes, no gestiona staff ni reseñas, sí eventos y reservas. Aún sin correos reales; darlos de alta en **Ajustes → Equipo** y como *usuarios de prueba* en Google Auth Platform mientras la app OAuth siga en modo Prueba.
+  - `staff.ulular@gmail.com` solo existe como cuenta de ejemplo del modo demo.
+- Migraciones: `0002_staff_roles.sql` (roles) y `0003_supabase_live.sql` (allowlist `staff_members` por correo verificado).
 
 ---
 
@@ -65,24 +74,38 @@
    - Opción A: Habilitar Places API (New) en Google Cloud y agregar `GOOGLE_MAPS_API_KEY` en `.env.local`.
    - Opción B: Reemplazar manualmente `DEFAULT_GOOGLE_REVIEWS` en `src/lib/reviews-store.ts` con las reseñas reales de `https://share.google/cNvsrMu7Aymr1UVTx`.
 
-3. **Supabase + Auth Google Real**
-   - Crear proyecto en `supabase.com` y copiar `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` a `.env.local`.
-   - Ejecutar `supabase/migrations/0001_ulular_schema.sql` y `0002_staff_roles.sql`.
-   - Habilitar Google OAuth en Supabase Auth Dashboard.
+3. **Supabase: hecho (2026-12-07/08)**
+   - Proyecto `kzgczllofauwfbaypfjt`, migraciones 0001–0005 aplicadas (la 0004 da permisos de tabla; la 0005 activa el tiempo real del minicalendario).
+   - Google OAuth funcionando. Falta: **publicar la app OAuth** cuando haya dominio (hoy solo entran los *usuarios de prueba*) y dar de alta a los colaboradores reales (usuarios de prueba en Google + **Ajustes → Equipo**).
+   - Redirect URLs: `http://localhost:3001/auth/callback`, `http://192.168.1.65:3001/auth/callback` (IP cambia con DHCP); agregar `https://<dominio>/auth/callback` al desplegar.
+   - **Datos de ejemplo** `UL-EJ0001`–`UL-EJ0021` + 1 bloqueo: borrar antes de producción con `supabase/seed/borrar_ejemplos.sql`.
+
+4. **Pendientes de la migración a Supabase**
+   - **No desplegar sin las variables de Supabase:** en modo demo el acceso admin es solo de cliente (PIN `ulular2026` en el bundle) y cada navegador tiene su agenda.
+   - Anti-spam: hoy solo hay límite de 3 reservas por confirmar por WhatsApp. Falta Cloudflare Turnstile + rate limit por IP en `/api/bookings`.
+   - Reseñas de Google (lista curada y configuración) siguen en `localStorage` del admin.
+   - Flyers de eventos se guardan como data URL en `events.flyer_url` (máx. 1.5 MB); conviene moverlos a Supabase Storage.
+   - Avisos push al panel: hoy solo notificación local; falta Web Push (VAPID) con `push_subscriptions`.
 
 ### 🟡 Media Prioridad
 
-4. **Galería Manual de Coberturas** *(decisión confirmada: manual)*
+5. **Ajustes que aún no tienen efecto**
+   - `whatsappNumber` (los links usan `NEXT_PUBLIC_WHATSAPP_NUMBER`) y `googleCalendarId` (el servidor usa `GOOGLE_CALENDAR_ID`). `minHours` ya se valida en el servidor con Supabase.
+   - Las dos reservas de ejemplo del modo demo pueden caer el mismo día y traslaparse (depende de la fecha).
+   - La API key de Google Maps capturada en Ajustes solo vive en el `localStorage` del admin: los visitantes nunca ven reseñas en vivo. Usar `GOOGLE_MAPS_API_KEY` en el servidor y dejar de aceptar `?apiKey=` en `/api/reviews/google`.
+6. **Contrato visual vs. `DESIGN.md`:** el sitio usa acento azul configurable, verde WhatsApp, rojo/verde en estados e íconos de marca a color; `DESIGN.md §10` lo prohíbe. Decidir si se actualiza el contrato o se vuelve a monocromo.
+
+7. **Galería Manual de Coberturas** *(decisión confirmada: manual)*
    - Panel admin `/admin/coberturas` para subir fotos, título, fecha y descripción, reordenar y eliminar.
    - API route para subida a `/public/coberturas/` + store `coberturas-store.ts` + componente público `CoverageGallery.tsx`.
 
 ### 🟢 Baja Prioridad
 
-5. **Revertir datos de pruebas a producción al terminar QA:**
-   - WhatsApp: `524424067325` (en `src/lib/constants.ts` y `.env.local`).
+8. **Revertir datos de pruebas a producción al terminar QA:**
+   - ~~WhatsApp~~: hecho el 2026-12-08 (constantes, `.env.local` y limpieza del número de pruebas guardado en el navegador).
    - Google Calendar: correo de la sala (en `src/lib/bookings-store.ts` y `.env.local`).
-6. **Deploy a Vercel:** configurar todas las variables de entorno en Vercel Dashboard.
-7. **Pruebas E2E con Playwright** y verificación de políticas RLS en Supabase.
+9. **Deploy a Vercel:** configurar todas las variables de entorno en Vercel Dashboard.
+10. **Pruebas E2E con Playwright contra Supabase real** (las políticas RLS ya se validaron con PGlite; el flujo demo con Playwright pasa 26/26 pero los scripts viven fuera del repo).
 
 ---
 
@@ -93,11 +116,11 @@
 ipconfig getifaddr en0
 # (Si cambió, agrégala en next.config.ts -> allowedDevOrigins)
 
-# 2. Iniciar servidor:
-node ./node_modules/next/dist/bin/next dev --turbopack -H 0.0.0.0 -p 3000
+# 2. Iniciar servidor (accesible en la red local):
+npm run dev -- -H 0.0.0.0 -p 3001
 ```
 
-- Sitio público: `http://localhost:3000`
-- Panel admin: `http://localhost:3000/admin`
-- API Calendar: `http://localhost:3000/api/calendar`
-- API Reseñas: `http://localhost:3000/api/reviews/google`
+- Sitio público: `http://localhost:3001`
+- Panel admin: `http://localhost:3001/admin`
+- API Calendar: `http://localhost:3001/api/calendar`
+- API Reseñas: `http://localhost:3001/api/reviews/google`

@@ -2,25 +2,40 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { AgendaBoard } from "@/components/admin/AgendaBoard";
+import {
+  AdminAlert,
+  AdminButton,
+  AdminPageHeader,
+  AdminPanel,
+  AdminStats,
+  adminInputClass,
+  adminLabelClass,
+} from "@/components/admin/ui";
+import { StudioIcon } from "@/components/ui/StudioIcon";
+import { buildBandColorMap, colorFor } from "@/lib/band-colors";
 import { BrandIcon } from "@/components/ui/BrandIcon";
-import { Button } from "@/components/ui/Button";
 import {
   extractDateAndHoursFromBooking,
   formatBookingDateHuman,
   formatHourLabel,
   pad2,
 } from "@/lib/bookings-engine";
+import { computeAdminBookingStats } from "@/lib/bookings-store";
+import type { OpenHoursMap } from "@/lib/constants";
+import { fetchSiteSettings } from "@/lib/data/public";
 import {
-  addBlackoutRange,
-  computeAdminBookingStats,
-  createNewBooking,
-  deleteBookingById,
-  loadStoredBlackouts,
-  loadStoredBookings,
-  removeBlackoutRange,
-  triggerCalendarSyncForBooking,
-  updateBookingAdmin,
-} from "@/lib/bookings-store";
+  addBlackout,
+  createAdminBooking,
+  deleteBooking,
+  listBlackouts,
+  listBookings,
+  loadAdminSettings,
+  removeBlackout,
+  requestCalendarSync,
+  updateBooking,
+  type BookingPatch,
+} from "@/lib/data/admin";
 import type {
   BlackoutDateRow,
   BookingRow,
@@ -40,31 +55,31 @@ type FilterTab =
 
 const STATUS_BADGE: Record<BookingStatus, { label: string; cls: string }> = {
   pending: {
-    label: "PENDIENTE",
-    cls: "border-accent bg-accent-soft text-accent font-semibold",
+    label: "◷ POR CONFIRMAR",
+    cls: "border-dashed border-bone bg-ink-2 text-bone font-semibold",
   },
   confirmed: {
-    label: "CONFIRMADA ✅",
-    cls: "border-[#10B981] bg-[#10B981]/15 text-[#10B981] font-semibold",
+    label: "✓ CONFIRMADA",
+    cls: "border-bone bg-bone text-ink font-semibold",
   },
   cancelled: {
-    label: "CANCELADA",
-    cls: "border-tolex bg-ink text-ash",
+    label: "× CANCELADA",
+    cls: "border-tolex bg-ink text-smoke line-through",
   },
   late_cancel: {
-    label: "CANCELACIÓN TARDÍA (<24H)",
-    cls: "border-[#EF4444] bg-[#EF4444]/15 text-[#EF4444]",
+    label: "× CANCELÓ TARDE (<24 H)",
+    cls: "border-2 border-white bg-ink text-bone",
   },
   expired: {
-    label: "EXPIRADA",
-    cls: "border-tolex bg-ink text-smoke",
+    label: "× EXPIRADA",
+    cls: "border-tolex bg-ink text-smoke line-through",
   },
   no_show: {
-    label: "NO-SHOW",
-    cls: "border-[#EF4444] bg-[#EF4444]/15 text-[#EF4444]",
+    label: "NO LLEGÓ",
+    cls: "border-tolex bg-hatch bg-ink text-bone",
   },
   completed: {
-    label: "COMPLETADA",
+    label: "■ COMPLETADA",
     cls: "border-tolex bg-ink-3 text-bone",
   },
 };
@@ -94,6 +109,7 @@ export default function AdminReservasPage() {
   const [mPaid, setMPaid] = useState(false);
   const [mNotes, setMNotes] = useState("");
   const [mError, setMError] = useState<string | null>(null);
+  const [pricePerHour, setPricePerHour] = useState(150);
 
   // Panel desplegable para Bloqueos de Horario (Blackouts)
   const [blackoutOpen, setBlackoutOpen] = useState(false);
@@ -107,6 +123,29 @@ export default function AdminReservasPage() {
   const [noteDraft, setNoteDraft] = useState("");
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
+  /** Abre la reserva manual (opcionalmente con día y hora ya elegidos). */
+  function openManualAt(dateStr: string | null, hour: number | null) {
+    if (dateStr) setMDate(dateStr);
+    if (hour !== null) setMStartHour(hour);
+    setMError(null);
+    setManualOpen(true);
+    setBlackoutOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /** Abre el formulario de bloqueo (opcionalmente con día y hora ya elegidos). */
+  function openBlackoutAt(dateStr: string | null, hour: number | null) {
+    if (dateStr) setBDate(dateStr);
+    if (hour !== null) {
+      setBStartHour(hour);
+      setBEndHour(Math.min(hour + 2, 24));
+    }
+    setBlackoutNotice(null);
+    setBlackoutOpen(true);
+    setManualOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const handleSyncAllCalendar = async () => {
     setSyncMessage("Sincronizando con Google Calendar...");
     const active = bookings.filter(
@@ -114,7 +153,7 @@ export default function AdminReservasPage() {
     );
     let lastMode: "live" | "simulated" = "simulated";
     for (const bk of active) {
-      const res = await triggerCalendarSyncForBooking(bk);
+      const res = await requestCalendarSync(bk);
       if (res.mode) lastMode = res.mode;
     }
     setSyncMessage(
@@ -125,21 +164,97 @@ export default function AdminReservasPage() {
     window.setTimeout(() => setSyncMessage(null), 4000);
   };
 
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [blackoutNotice, setBlackoutNotice] = useState<string | null>(null);
+  const [openHours, setOpenHours] = useState<OpenHoursMap | undefined>(undefined);
+  const [view, setView] = useState<"calendar" | "list">("calendar");
+
+  // Atajos desde la consola: ?q=UL-XXXXXX, ?filtro=pending, ?nueva=1, ?bloquear=1
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
+    const filtro = params.get("filtro");
+    if (q) {
+      setSearchQuery(q);
+      setView("list");
+    }
+    if (filtro === "pending" || filtro === "confirmed") {
+      setFilterTab(filtro);
+      setView("list");
+    }
+    const fecha = params.get("fecha");
+    const hora = Number(params.get("hora"));
+    const validFecha = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null;
+    const validHora = Number.isInteger(hora) && hora >= 0 && hora < 24 ? hora : null;
+    if (params.get("nueva") === "1") openManualAt(validFecha, validHora);
+    if (params.get("bloquear") === "1") openBlackoutAt(validFecha, validHora);
+    void fetchSiteSettings().then((st) => setOpenHours(st.openHours));
+  }, []);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
     const refresh = () => {
-      setBookings(loadStoredBookings());
-      setBlackouts(loadStoredBlackouts());
+      Promise.all([listBookings(), listBlackouts(), loadAdminSettings()])
+        .then(([bks, bls, { settings }]) => {
+          if (!active) return;
+          setBookings(bks);
+          setBlackouts(bls);
+          setPricePerHour(settings.pricePerHour);
+        })
+        .catch((err: unknown) => {
+          if (active) {
+            setActionError(
+              err instanceof Error ? err.message : "No se pudo cargar la agenda.",
+            );
+          }
+        });
     };
     refresh();
     window.addEventListener("ulular-bookings-updated", refresh);
     window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    // Con Supabase llegan reservas de otros dispositivos.
+    const interval = window.setInterval(refresh, 60_000);
     return () => {
+      active = false;
+      window.clearInterval(interval);
       window.removeEventListener("ulular-bookings-updated", refresh);
       window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
     };
   }, []);
 
+  const runUpdate = (id: string, patch: BookingPatch) => {
+    setActionError(null);
+    void updateBooking(id, patch).then((res) => {
+      if (!res.ok) setActionError(res.error);
+    });
+  };
+
+  const runDelete = (booking: BookingRow) => {
+    if (
+      !window.confirm(
+        `¿Eliminar definitivamente la reserva ${booking.code} (${booking.band_name})?`,
+      )
+    ) {
+      return;
+    }
+    setActionError(null);
+    void deleteBooking(booking).then((res) => {
+      if (!res.ok) setActionError(res.error);
+    });
+  };
+
+  const runRemoveBlackout = (id: number) => {
+    setActionError(null);
+    void removeBlackout(id).then((res) => {
+      if (!res.ok) setActionError(res.error);
+    });
+  };
+
   const stats = useMemo(() => computeAdminBookingStats(bookings), [bookings]);
+  const bandColors = useMemo(() => buildBandColorMap(bookings), [bookings]);
 
   const filteredBookings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -177,8 +292,9 @@ export default function AdminReservasPage() {
     });
   }, [bookings, filterTab, searchQuery]);
 
-  const handleCreateManual = (e: FormEvent) => {
+  const handleCreateManual = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setMError(null);
 
     if (!mBandName.trim() || mPhone.replace(/\D/g, "").length < 10) {
@@ -186,7 +302,8 @@ export default function AdminReservasPage() {
       return;
     }
 
-    const res = createNewBooking({
+    setBusy(true);
+    const res = await createAdminBooking({
       bandName: mBandName,
       contactName: mContactName,
       phone: mPhone,
@@ -194,10 +311,11 @@ export default function AdminReservasPage() {
       startHour: mStartHour,
       hours: mHours,
       notes: mNotes,
-      source: "admin",
       status: mStatus,
       paid: mPaid,
+      pricePerHour,
     });
+    setBusy(false);
 
     if (!res.ok) {
       setMError(res.error);
@@ -211,15 +329,23 @@ export default function AdminReservasPage() {
     setManualOpen(false);
   };
 
-  const handleAddBlackout = (e: FormEvent) => {
+  const handleAddBlackout = async (e: FormEvent) => {
     e.preventDefault();
     if (bEndHour <= bStartHour) return;
-    addBlackoutRange({
+    setActionError(null);
+    const res = await addBlackout({
       dateStr: bDate,
       startHour: bStartHour,
       endHour: bEndHour,
       reason: bReason || "Sala bloqueada por administración",
     });
+    if (!res.ok) {
+      setActionError(res.error);
+      return;
+    }
+    setBlackoutNotice(
+      `Listo: ${formatBookingDateHuman(bDate)} de ${formatHourLabel(bStartHour)} a ${formatHourLabel(bEndHour)} quedó bloqueado. Ya no se puede reservar en línea.`,
+    );
     setBReason("");
   };
 
@@ -228,369 +354,257 @@ export default function AdminReservasPage() {
       ? window.location.origin
       : "https://ulular.mx";
 
+  const hourOptions = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
   return (
-    <div className="max-w-6xl space-y-8">
-      {/* Encabezado + KPIs en línea */}
-      <div className="pb-6 border-b border-tolex flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div>
-          <p className="font-label-caps text-accent">
-            Agenda operativa · Sincronizada con /reservar
-          </p>
-          <h1 className="font-display-title text-3xl sm:text-5xl mt-1">
-            agenda y reservas.
-          </h1>
-        </div>
+    <div className="max-w-7xl space-y-8">
+      {actionError && <AdminAlert onClose={() => setActionError(null)}>{actionError}</AdminAlert>}
 
-        <div className="flex flex-wrap items-center gap-6 font-mono-specs text-xs border-l-2 border-accent pl-4">
-          <div>
-            <span className="block text-ash">PENDIENTES</span>
-            <span className="text-xl text-accent font-bold">
-              {stats.pendingCount}
-            </span>
-          </div>
-          <div>
-            <span className="block text-ash">CONFIRMADAS</span>
-            <span className="text-xl text-bone font-semibold">
-              {stats.confirmedCount} ({stats.confirmedHours} h)
-            </span>
-          </div>
-          <div>
-            <span className="block text-ash">TOTAL CONFIRMADO</span>
-            <span className="text-xl text-bone font-semibold">
-              ${stats.confirmedRevenue} MXN
-            </span>
-          </div>
-          <div>
-            <span className="block text-ash">PAGADO</span>
-            <span className="text-xl text-[#10B981] font-semibold">
-              ${stats.paidRevenue} MXN
-            </span>
-          </div>
-        </div>
-      </div>
+      <AdminPageHeader
+        eyebrow="Reservas · agenda completa"
+        title="reservas."
+        actions={
+          <>
+            <AdminButton variant="primary" onClick={() => (manualOpen ? setManualOpen(false) : openManualAt(null, null))}>
+              <StudioIcon name="plus" className="w-4 h-4" />
+              {manualOpen ? "Cerrar reserva manual" : "Reserva manual"}
+            </AdminButton>
+            <AdminButton onClick={() => (blackoutOpen ? setBlackoutOpen(false) : openBlackoutAt(null, null))}>
+              <StudioIcon name="clock" className="w-4 h-4" />
+              {blackoutOpen ? "Cerrar bloqueos" : `Bloquear horario${blackouts.length ? ` (${blackouts.length})` : ""}`}
+            </AdminButton>
+            <AdminButton variant="quiet" onClick={handleSyncAllCalendar}>
+              ↻ Sincronizar Calendar
+            </AdminButton>
+          </>
+        }
+      />
 
-      {/* Barra de herramientas: Reserva manual, Bloqueos y Búsqueda */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            onClick={() => {
-              setManualOpen((v) => !v);
-              setBlackoutOpen(false);
-            }}
-            className="min-h-[42px] px-4 text-xs"
-          >
-            {manualOpen ? "Cerrar formulario" : "+ Reserva manual (Lunes / Especial)"}
-          </Button>
+      <AdminStats
+        items={[
+          {
+            label: "Por confirmar",
+            value: String(stats.pendingCount),
+            hint: stats.pendingCount > 0 ? "Apartan el horario 24 h" : "Todo al día",
+            strong: stats.pendingCount > 0,
+          },
+          {
+            label: "Confirmadas",
+            value: String(stats.confirmedCount),
+            hint: `${stats.confirmedHours} h en total`,
+          },
+          {
+            label: "Total confirmado",
+            value: `$${stats.confirmedRevenue.toLocaleString("es-MX")}`,
+            hint: "MXN",
+          },
+          {
+            label: "Ya pagado",
+            value: `$${stats.paidRevenue.toLocaleString("es-MX")}`,
+            hint: `Falta $${Math.max(0, stats.confirmedRevenue - stats.paidRevenue).toLocaleString("es-MX")}`,
+          },
+        ]}
+      />
 
-          <button
-            type="button"
-            onClick={() => {
-              setBlackoutOpen((v) => !v);
-              setManualOpen(false);
-            }}
-            className="border border-tolex bg-ink-2 px-4 min-h-[42px] font-mono-specs text-xs uppercase tracking-[0.1em] text-bone hover:border-accent cursor-pointer transition-colors"
-          >
-            {blackoutOpen
-              ? "Cerrar bloqueos"
-              : `Bloquear horario (${blackouts.length})`}
-          </button>
+      {syncMessage && <AdminAlert tone="info">{syncMessage}</AdminAlert>}
 
-          <button
-            type="button"
-            onClick={handleSyncAllCalendar}
-            className="border border-tolex bg-ink-2 px-4 min-h-[42px] font-mono-specs text-xs uppercase tracking-[0.1em] text-accent hover:border-accent cursor-pointer transition-colors"
-          >
-            ↻ Sincronizar Google Calendar
-          </button>
-        </div>
-
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Buscar por banda, código (UL-...) o teléfono..."
-          className="w-full md:w-72 min-h-[42px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-xs focus:border-accent"
-        />
-      </div>
-
-      {syncMessage && (
-        <div className="border-l-2 border-accent bg-ink-2 px-4 py-2.5 font-mono-specs text-xs text-bone">
-          {syncMessage}
-        </div>
-      )}
-
-      {/* PANEL DESPLEGABLE: CREAR RESERVA MANUAL (INCLUYE LUNES O FUERA DE HORARIO) */}
+      {/* RESERVA MANUAL (incluye lunes y horarios especiales) */}
       {manualOpen && (
-        <form
-          onSubmit={handleCreateManual}
-          className="border border-accent bg-ink-2 p-6 space-y-5"
+        <AdminPanel
+          eyebrow="Para ensayos acordados por WhatsApp o en cabina · permite lunes"
+          title="nueva reserva manual"
+          aside={
+            <AdminButton variant="quiet" onClick={() => setManualOpen(false)} aria-label="Cerrar formulario">
+              ✕
+            </AdminButton>
+          }
         >
-          <div className="flex items-center justify-between border-b border-tolex pb-3">
-            <div>
-              <p className="font-mono-specs text-xs uppercase tracking-[0.14em] text-accent">
-                Registro manual · Permite lunes y horarios especiales
-              </p>
-              <h2 className="font-display-title text-2xl text-bone mt-0.5">
-                agendar ensayo desde whatsapp / cabina
-              </h2>
+          <form onSubmit={handleCreateManual} className="space-y-5">
+            {mError && <AdminAlert>{mError}</AdminAlert>}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className={adminLabelClass}>Banda / proyecto *</span>
+                <input type="text" required value={mBandName} onChange={(e) => setMBandName(e.target.value)} placeholder="Nombre de la banda" className={adminInputClass} />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={adminLabelClass}>Contacto</span>
+                <input type="text" value={mContactName} onChange={(e) => setMContactName(e.target.value)} placeholder="Nombre de quien reserva" className={adminInputClass} />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={adminLabelClass}>WhatsApp (10 dígitos) *</span>
+                <input type="tel" inputMode="tel" required value={mPhone} onChange={(e) => setMPhone(e.target.value)} placeholder="442 000 0000" className={adminInputClass} />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={adminLabelClass}>Fecha (incluye lunes) *</span>
+                <input type="date" required value={mDate} onChange={(e) => setMDate(e.target.value)} className={adminInputClass} />
+              </label>
             </div>
-          </div>
 
-          {mError && (
-            <p className="border-l-2 border-[#EF4444] pl-3 py-1 font-mono-specs text-xs text-[#EF4444]">
-              {mError}
-            </p>
-          )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className={adminLabelClass}>Hora de inicio</span>
+                <select value={mStartHour} onChange={(e) => setMStartHour(Number(e.target.value))} className={adminInputClass}>
+                  {hourOptions(8, 22).map((h) => (
+                    <option key={h} value={h}>{formatHourLabel(h)}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={adminLabelClass}>Duración</span>
+                <select value={mHours} onChange={(e) => setMHours(Number(e.target.value))} className={adminInputClass}>
+                  {[1, 2, 3, 4, 5, 6].map((h) => (
+                    <option key={h} value={h}>
+                      {h} {h === 1 ? "hora" : "horas"} · ${h * pricePerHour} MXN
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={adminLabelClass}>Estado</span>
+                <select value={mStatus} onChange={(e) => setMStatus(e.target.value as BookingStatus)} className={adminInputClass}>
+                  <option value="confirmed">Confirmada</option>
+                  <option value="pending">Por confirmar</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className={adminLabelClass}>Notas / equipo extra</span>
+                <input type="text" value={mNotes} onChange={(e) => setMNotes(e.target.value)} placeholder="Ej. renta de bajo" className={adminInputClass} />
+              </label>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Banda / Proyecto *
-              </span>
-              <input
-                type="text"
-                required
-                value={mBandName}
-                onChange={(e) => setMBandName(e.target.value)}
-                placeholder="Nombre de la banda"
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Contacto
-              </span>
-              <input
-                type="text"
-                value={mContactName}
-                onChange={(e) => setMContactName(e.target.value)}
-                placeholder="Nombre del contacto"
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                WhatsApp (10 dígitos) *
-              </span>
-              <input
-                type="tel"
-                required
-                value={mPhone}
-                onChange={(e) => setMPhone(e.target.value)}
-                placeholder="442 000 0000"
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Fecha (incluye lunes) *
-              </span>
-              <input
-                type="date"
-                required
-                value={mDate}
-                onChange={(e) => setMDate(e.target.value)}
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Hora de inicio (08:00 a 22:00)
-              </span>
-              <select
-                value={mStartHour}
-                onChange={(e) => setMStartHour(Number(e.target.value))}
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              >
-                {Array.from({ length: 15 }, (_, i) => i + 8).map((h) => (
-                  <option key={h} value={h}>
-                    {formatHourLabel(h)}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Duración (horas)
-              </span>
-              <select
-                value={mHours}
-                onChange={(e) => setMHours(Number(e.target.value))}
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              >
-                {[1, 2, 3, 4, 5, 6].map((h) => (
-                  <option key={h} value={h}>
-                    {h} {h === 1 ? "hora" : "horas"} (${h * 150} MXN)
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Estado inicial
-              </span>
-              <select
-                value={mStatus}
-                onChange={(e) => setMStatus(e.target.value as BookingStatus)}
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              >
-                <option value="confirmed">Confirmada directo ✅</option>
-                <option value="pending">Pendiente de confirmar</option>
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Notas / Equipo extra
-              </span>
-              <input
-                type="text"
-                value={mNotes}
-                onChange={(e) => setMNotes(e.target.value)}
-                placeholder="Ej. Lunes especial / Renta de bajo"
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              />
-            </label>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-tolex">
-            <label className="inline-flex items-center gap-2 text-xs text-bone cursor-pointer">
-              <input
-                type="checkbox"
-                checked={mPaid}
-                onChange={(e) => setMPaid(e.target.checked)}
-                className="h-4 w-4 accent-[var(--color-accent)]"
-              />
-              <span>Marcar como ya pagado</span>
-            </label>
-
-            <Button type="submit" className="min-h-[42px] px-5 text-xs">
-              Guardar reserva manual
-            </Button>
-          </div>
-        </form>
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-tolex">
+              <label className="inline-flex items-center gap-2 font-mono-specs text-xs text-bone cursor-pointer min-h-[44px]">
+                <input type="checkbox" checked={mPaid} onChange={(e) => setMPaid(e.target.checked)} className="h-4 w-4 accent-[var(--color-bone)]" />
+                Ya pagó
+              </label>
+              <AdminButton type="submit" variant="primary" disabled={busy}>
+                {busy ? "Guardando…" : "Guardar reserva"}
+              </AdminButton>
+            </div>
+          </form>
+        </AdminPanel>
       )}
 
-      {/* PANEL DESPLEGABLE: BLOQUEOS DE HORARIO (BLACKOUTS) */}
+      {/* BLOQUEOS DE HORARIO */}
       {blackoutOpen && (
-        <div className="border border-tolex bg-ink-2 p-6 space-y-5">
-          <div>
-            <p className="font-mono-specs text-xs uppercase tracking-[0.14em] text-accent">
-              Bloqueo de horarios y fechas
-            </p>
-            <h2 className="font-display-title text-2xl text-bone mt-0.5">
-              bloquear sala (mantenimiento, live session o evento privado)
-            </h2>
-          </div>
-
-          <form
-            onSubmit={handleAddBlackout}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
-          >
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Fecha
-              </span>
-              <input
-                type="date"
-                required
-                value={bDate}
-                onChange={(e) => setBDate(e.target.value)}
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              />
+        <AdminPanel
+          eyebrow="Mantenimiento, live session, evento privado…"
+          title="bloquear horario"
+          aside={
+            <AdminButton variant="quiet" onClick={() => setBlackoutOpen(false)} aria-label="Cerrar bloqueos">
+              ✕
+            </AdminButton>
+          }
+        >
+          <p className="font-mono-specs text-xs text-ash">
+            Mientras esté bloqueado, ese horario aparece como &quot;no disponible&quot; en /reservar y nadie lo puede apartar en línea. Las reservas que ya existan en ese horario no se cancelan.
+          </p>
+          {blackoutNotice && <AdminAlert tone="info" onClose={() => setBlackoutNotice(null)}>{blackoutNotice}</AdminAlert>}
+          <form onSubmit={handleAddBlackout} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            <label className="flex flex-col gap-1.5">
+              <span className={adminLabelClass}>Fecha</span>
+              <input type="date" required value={bDate} onChange={(e) => setBDate(e.target.value)} className={adminInputClass} />
             </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Desde
-              </span>
-              <select
-                value={bStartHour}
-                onChange={(e) => setBStartHour(Number(e.target.value))}
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              >
-                {Array.from({ length: 13 }, (_, i) => i + 10).map((h) => (
-                  <option key={h} value={h}>
-                    {formatHourLabel(h)}
-                  </option>
+            <label className="flex flex-col gap-1.5">
+              <span className={adminLabelClass}>Desde</span>
+              <select value={bStartHour} onChange={(e) => setBStartHour(Number(e.target.value))} className={adminInputClass}>
+                {hourOptions(8, 23).map((h) => (
+                  <option key={h} value={h}>{formatHourLabel(h)}</option>
                 ))}
               </select>
             </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Hasta
-              </span>
-              <select
-                value={bEndHour}
-                onChange={(e) => setBEndHour(Number(e.target.value))}
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              >
-                {Array.from({ length: 13 }, (_, i) => i + 11).map((h) => (
-                  <option key={h} value={h}>
-                    {formatHourLabel(h)}
-                  </option>
+            <label className="flex flex-col gap-1.5">
+              <span className={adminLabelClass}>Hasta</span>
+              <select value={bEndHour} onChange={(e) => setBEndHour(Number(e.target.value))} className={adminInputClass}>
+                {hourOptions(9, 24).map((h) => (
+                  <option key={h} value={h}>{h === 24 ? "24:00 (fin del día)" : formatHourLabel(h)}</option>
                 ))}
               </select>
             </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label-caps text-[11px] text-bone">
-                Motivo
-              </span>
-              <input
-                type="text"
-                value={bReason}
-                onChange={(e) => setBReason(e.target.value)}
-                placeholder="Ej. Grabación Live Session"
-                className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-              />
+            <label className="flex flex-col gap-1.5">
+              <span className={adminLabelClass}>Motivo</span>
+              <input type="text" value={bReason} onChange={(e) => setBReason(e.target.value)} placeholder="Ej. grabación live session" className={adminInputClass} />
             </label>
-
-            <Button type="submit" className="min-h-[42px] text-xs">
-              Bloquear rango
-            </Button>
+            <AdminButton type="submit" variant="primary" disabled={bEndHour <= bStartHour}>
+              Bloquear
+            </AdminButton>
           </form>
+          {bEndHour <= bStartHour && (
+            <p className="font-mono-specs text-xs text-bone">! La hora final debe ser después de la inicial.</p>
+          )}
 
           {blackouts.length > 0 && (
-            <div className="divide-y divide-tolex border-t border-tolex pt-3">
-              {blackouts.map((bl) => {
-                const info = extractDateAndHoursFromBooking(bl);
-                return (
-                  <div
-                    key={bl.id}
-                    className="py-2.5 flex items-center justify-between gap-4 font-mono-specs text-xs"
-                  >
-                    <div>
-                      <strong className="text-bone">
-                        {formatBookingDateHuman(info.dateStr)} ·{" "}
-                        {info.startLabel}–{info.endLabel}
-                      </strong>{" "}
-                      <span className="text-ash">— {bl.reason}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeBlackoutRange(bl.id)}
-                      className="text-[#EF4444] hover:underline cursor-pointer"
-                    >
-                      Quitar bloqueo ✕
-                    </button>
-                  </div>
-                );
-              })}
+            <div>
+              <p className={`${adminLabelClass} mb-2`}>Bloqueos activos</p>
+              <ul className="divide-y divide-tolex border-y border-tolex">
+                {blackouts.map((bl) => {
+                  const info = extractDateAndHoursFromBooking(bl);
+                  return (
+                    <li key={bl.id} className="py-2.5 flex flex-wrap items-center justify-between gap-3 font-mono-specs text-xs">
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="w-3.5 h-3.5 shrink-0 bg-hatch border border-tolex" aria-hidden="true" />
+                        <strong className="text-bone">
+                          {formatBookingDateHuman(info.dateStr)} · {info.startLabel}–{info.endLabel}
+                        </strong>
+                        <span className="text-ash truncate">{bl.reason}</span>
+                      </span>
+                      <AdminButton variant="quiet" onClick={() => runRemoveBlackout(bl.id)}>
+                        Quitar
+                      </AdminButton>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
-        </div>
+        </AdminPanel>
       )}
 
+      {/* Vista: calendario semanal o lista */}
+      <div role="tablist" aria-label="Vista de la agenda" className="flex gap-1.5">
+        {(
+          [
+            { id: "calendar", label: "Calendario" },
+            { id: "list", label: "Lista" },
+          ] as const
+        ).map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            onClick={() => setView(v.id)}
+            className={`h-11 px-4 font-mono-specs text-xs uppercase tracking-[0.12em] border cursor-pointer transition-colors ${
+              view === v.id ? "border-bone bg-bone text-ink font-semibold" : "border-tolex bg-ink-2 text-ash hover:text-bone"
+            }`}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === "calendar" && (
+        <AgendaBoard
+          bookings={bookings}
+          blackouts={blackouts}
+          openHours={openHours}
+          onError={setActionError}
+          onCreateAt={openManualAt}
+          onBlockAt={openBlackoutAt}
+        />
+      )}
+
+      {view === "list" && (<>
+      <input
+        type="search"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        placeholder="Buscar por banda, código (UL-…) o teléfono"
+        aria-label="Buscar reservas"
+        className={`w-full md:w-96 ${adminInputClass}`}
+      />
       {/* Pestañas de filtro */}
       <div className="flex flex-wrap gap-1.5 border-b border-tolex pb-3">
         {(
@@ -610,7 +624,7 @@ export default function AdminReservasPage() {
               onClick={() => setFilterTab(tab.id)}
               className={`px-3.5 py-2 font-mono-specs text-xs uppercase tracking-[0.1em] border cursor-pointer transition-colors ${
                 active
-                  ? "border-accent bg-accent-soft text-bone font-semibold"
+                  ? "border-bone bg-bone text-ink font-semibold"
                   : "border-tolex bg-ink-2 text-ash hover:text-bone"
               }`}
             >
@@ -666,7 +680,7 @@ export default function AdminReservasPage() {
                       </span>
                       <Link
                         href={`/reserva/${b.code}`}
-                        className="border border-tolex bg-ink px-2 py-0.5 text-bone hover:border-accent"
+                        className="border border-tolex bg-ink px-2 py-0.5 text-bone hover:border-bone"
                         title="Abrir página pública de estado"
                       >
                         {b.code} ↗
@@ -681,7 +695,7 @@ export default function AdminReservasPage() {
                               ? "✅"
                               : "[PENDIENTE]"
                           } ${b.band_name}`}
-                          className="border border-accent/50 bg-accent-soft px-2 py-0.5 text-[10px] text-bone"
+                          className="border border-tolex bg-ink-3 px-2 py-0.5 text-[10px] text-bone"
                         >
                           GCAL:{" "}
                           {b.status === "confirmed" || b.status === "completed"
@@ -692,11 +706,11 @@ export default function AdminReservasPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          updateBookingAdmin(b.id, { paid: !b.paid })
+                          runUpdate(b.id, { paid: !b.paid })
                         }
                         className={`border px-2 py-0.5 cursor-pointer transition-colors ${
                           b.paid
-                            ? "border-[#10B981] bg-[#10B981]/15 text-[#10B981]"
+                            ? "border-bone bg-bone text-ink"
                             : "border-tolex bg-ink text-ash hover:border-bone"
                         }`}
                       >
@@ -705,6 +719,7 @@ export default function AdminReservasPage() {
                     </div>
 
                     <h3 className="font-display-title text-2xl sm:text-3xl text-bone">
+                      <span aria-hidden="true" className="inline-block w-4 h-4 mr-2 align-middle" style={{ backgroundColor: colorFor(bandColors, b.band_name) }} />
                       {b.band_name.toLowerCase()}
                     </h3>
 
@@ -716,7 +731,7 @@ export default function AdminReservasPage() {
                   </div>
 
                   {/* Bloque derecho: Fecha, Hora y Total */}
-                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-5 border-l-2 border-accent pl-4 font-mono-specs">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-5 border-l-2 border-bone pl-4 font-mono-specs">
                     <div>
                       <span className="block text-[10px] uppercase text-ash">
                         FECHA
@@ -727,7 +742,7 @@ export default function AdminReservasPage() {
                       <span className="block text-[10px] uppercase text-ash">
                         HORARIO ({b.hours} H)
                       </span>
-                      <strong className="text-sm text-accent">
+                      <strong className="text-sm text-bone">
                         {info.startLabel} – {info.endLabel}
                       </strong>
                     </div>
@@ -749,9 +764,9 @@ export default function AdminReservasPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          updateBookingAdmin(b.id, { status: "confirmed" })
+                          runUpdate(b.id, { status: "confirmed" })
                         }
-                        className="bg-accent text-white px-3.5 py-2 font-mono-specs text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer hover:opacity-90"
+                        className="bg-bone text-ink px-3.5 py-2 font-mono-specs text-xs font-semibold uppercase tracking-[0.1em] cursor-pointer hover:opacity-90"
                       >
                         Confirmar horario ✅
                       </button>
@@ -764,12 +779,12 @@ export default function AdminReservasPage() {
                         rel="noopener noreferrer"
                         onClick={() => {
                           if (b.status === "pending") {
-                            updateBookingAdmin(b.id, { status: "confirmed" });
+                            runUpdate(b.id, { status: "confirmed" });
                           }
                         }}
-                        className="inline-flex items-center gap-2 border border-[#25D366] bg-ink px-3.5 py-2 font-mono-specs text-xs uppercase tracking-[0.1em] text-bone hover:bg-[#25D366]/15 transition-colors"
+                        className="inline-flex items-center gap-2 border border-bone bg-bone px-3.5 py-2 font-mono-specs text-xs font-semibold uppercase tracking-[0.1em] text-ink hover:opacity-90 transition-opacity"
                       >
-                        <BrandIcon network="whatsapp" className="w-4 h-4" />
+                        <BrandIcon network="whatsapp" className="w-4 h-4 grayscale" />
                         <span>Avisar confirmación WA ↗</span>
                       </a>
                     )}
@@ -779,21 +794,21 @@ export default function AdminReservasPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            updateBookingAdmin(b.id, {
+                            runUpdate(b.id, {
                               status: "completed",
                               paid: true,
                             })
                           }
-                          className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-bone hover:border-accent cursor-pointer"
+                          className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-bone hover:border-bone cursor-pointer"
                         >
                           Completada ✓
                         </button>
                         <button
                           type="button"
                           onClick={() =>
-                            updateBookingAdmin(b.id, { status: "no_show" })
+                            runUpdate(b.id, { status: "no_show" })
                           }
-                          className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:border-[#EF4444] hover:text-[#EF4444] cursor-pointer"
+                          className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:border-bone hover:text-bone cursor-pointer"
                         >
                           No-show
                         </button>
@@ -804,9 +819,9 @@ export default function AdminReservasPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          updateBookingAdmin(b.id, { status: "cancelled" })
+                          runUpdate(b.id, { status: "cancelled" })
                         }
-                        className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:border-[#EF4444] hover:text-[#EF4444] cursor-pointer"
+                        className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:border-bone hover:text-bone cursor-pointer"
                       >
                         Cancelar
                       </button>
@@ -818,9 +833,9 @@ export default function AdminReservasPage() {
                         href={cancelWaUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:border-accent hover:text-bone"
+                        className="inline-flex items-center gap-2 border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:border-bone hover:text-bone"
                       >
-                        <BrandIcon network="whatsapp" className="w-4 h-4" />
+                        <BrandIcon network="whatsapp" className="w-4 h-4 grayscale" />
                         <span>Enviar aviso cancelación WA ↗</span>
                       </a>
                     )}
@@ -835,17 +850,17 @@ export default function AdminReservasPage() {
                           value={noteDraft}
                           onChange={(e) => setNoteDraft(e.target.value)}
                           placeholder="Nota interna de cabina..."
-                          className="px-2.5 py-1.5 bg-ink border border-accent text-bone font-mono-specs text-xs"
+                          className="px-2.5 py-1.5 bg-ink border border-bone text-bone font-mono-specs text-xs"
                         />
                         <button
                           type="button"
                           onClick={() => {
-                            updateBookingAdmin(b.id, {
+                            runUpdate(b.id, {
                               admin_notes: noteDraft.trim() || null,
                             });
                             setEditingNoteId(null);
                           }}
-                          className="bg-accent text-white px-2.5 py-1.5 font-mono-specs text-xs uppercase cursor-pointer"
+                          className="bg-bone text-ink px-2.5 py-1.5 font-mono-specs text-xs uppercase cursor-pointer"
                         >
                           Guardar
                         </button>
@@ -867,9 +882,9 @@ export default function AdminReservasPage() {
 
                     <button
                       type="button"
-                      onClick={() => deleteBookingById(b.id)}
+                      onClick={() => runDelete(b)}
                       title="Eliminar registro"
-                      className="ml-2 font-mono-specs text-xs text-smoke hover:text-[#EF4444] cursor-pointer px-2 py-1"
+                      className="ml-2 font-mono-specs text-xs text-smoke hover:text-bone cursor-pointer px-2 py-1"
                     >
                       ✕
                     </button>
@@ -880,6 +895,7 @@ export default function AdminReservasPage() {
           })
         )}
       </div>
+      </>)}
     </div>
   );
 }

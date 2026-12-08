@@ -8,13 +8,7 @@ export function Room360Viewer() {
     <div className="mt-8 border border-tolex bg-ink-2 p-5 sm:p-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-tolex mb-5">
         <div>
-          <div className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 bg-accent" aria-hidden="true" />
-            <span className="font-mono-specs text-xs uppercase tracking-[0.16em] text-accent">
-              Vista Panorámica · Recorrido Virtual 360°
-            </span>
-          </div>
-          <h3 className="font-display-title text-2xl sm:text-3xl text-bone mt-1">
+          <h3 className="font-display-title text-2xl sm:text-3xl text-bone">
             explora la sala en <span className="text-accent">360°.</span>
           </h3>
         </div>

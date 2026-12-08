@@ -41,22 +41,28 @@ export function pad2(n: number): string {
 }
 
 export function formatHourLabel(hour: number): string {
-  return `${pad2(hour)}:00`;
+  // Las sesiones que cruzan medianoche (p. ej. 22:00 + 4 h) terminan en "02:00", no en "26:00".
+  return `${pad2(((hour % 24) + 24) % 24)}:00`;
 }
 
 /**
  * Construye un ISO string con offset de Querétaro (-06:00).
+ * Acepta horas >= 24 y las pasa al día siguiente (22 + 4 h → 02:00 del día
+ * siguiente). Antes solo se manejaba 24 y cualquier hora mayor generaba un ISO
+ * inválido (`T26:00:00`) que `Date.parse` convertía en NaN.
  */
 export function buildQueretaroIso(dateStr: string, hour: number): string {
-  if (hour === 24) {
-    const [y, m, d] = dateStr.split("-").map(Number);
-    const nextDay = new Date(Date.UTC(y!, m! - 1, d! + 1));
-    const ny = nextDay.getUTCFullYear();
-    const nm = pad2(nextDay.getUTCMonth() + 1);
-    const nd = pad2(nextDay.getUTCDate());
-    return `${ny}-${nm}-${nd}T00:00:00-06:00`;
+  const dayOffset = Math.floor(hour / 24);
+  const hourOfDay = hour - dayOffset * 24;
+  if (dayOffset === 0) {
+    return `${dateStr}T${pad2(hourOfDay)}:00:00-06:00`;
   }
-  return `${dateStr}T${pad2(hour)}:00:00-06:00`;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const target = new Date(Date.UTC(y!, m! - 1, d! + dayOffset));
+  const ty = target.getUTCFullYear();
+  const tm = pad2(target.getUTCMonth() + 1);
+  const td = pad2(target.getUTCDate());
+  return `${ty}-${tm}-${td}T${pad2(hourOfDay)}:00:00-06:00`;
 }
 
 export function getDayKeyFromDateStr(dateStr: string): DayKey {
@@ -154,7 +160,14 @@ export function getDaySlotsAvailability(params: {
   bookings: BookingRow[];
   blackouts?: BlackoutDateRow[];
   freeBusyIntervals?: { start: string; end: string }[];
+  /**
+   * Horarios ya apartados sin datos de la banda (modo Supabase: la API pública
+   * de disponibilidad nunca expone nombres ni teléfonos).
+   */
+  occupiedIntervals?: { start: string; end: string }[];
   nowMs?: number;
+  /** Horas que una reserva `pending` aparta el horario (ajuste `pendingTtlHours`). */
+  pendingTtlHours?: number;
 }): HourSlotInfo[] {
   const {
     dateStr,
@@ -162,7 +175,9 @@ export function getDaySlotsAvailability(params: {
     bookings,
     blackouts = [],
     freeBusyIntervals = [],
+    occupiedIntervals = [],
     nowMs = Date.now(),
+    pendingTtlHours = DEFAULT_PENDING_TTL_HOURS,
   } = params;
 
   const dayKey = getDayKeyFromDateStr(dateStr);
@@ -172,6 +187,7 @@ export function getDaySlotsAvailability(params: {
   const { bookings: freshBookings } = expireStalePendingBookings(
     bookings,
     nowMs,
+    pendingTtlHours,
   );
   const activeBookings = freshBookings.filter(
     (b) => b.status === "pending" || b.status === "confirmed",
@@ -211,7 +227,13 @@ export function getDaySlotsAvailability(params: {
         return bStart < slotEndMs && bEnd > slotStartMs;
       });
 
-      if (overlappingBooking) {
+      const overlappingOccupied = occupiedIntervals.some((iv) => {
+        const ivStart = Date.parse(iv.start);
+        const ivEnd = Date.parse(iv.end);
+        return ivStart < slotEndMs && ivEnd > slotStartMs;
+      });
+
+      if (overlappingBooking || overlappingOccupied) {
         slots.push({
           hour: h,
           startLabel: formatHourLabel(h),
@@ -220,8 +242,8 @@ export function getDaySlotsAvailability(params: {
           endsAtIso,
           available: false,
           reason: "occupied",
-          bookingBand: overlappingBooking.band_name,
-          bookingStatus: overlappingBooking.status,
+          bookingBand: overlappingBooking?.band_name,
+          bookingStatus: overlappingBooking?.status,
         });
         continue;
       }
@@ -298,11 +320,19 @@ export function calculateBookingTotal(
   return Math.max(1, Math.floor(hours)) * pricePerHour;
 }
 
-export function generateBookingCode(): string {
+/**
+ * Código público de la reserva. Son 6 caracteres (antes 4): con Supabase el
+ * código abre la página de estado de cualquier dispositivo, y 32^4 ≈ 1 M
+ * combinaciones se podían recorrer por fuerza bruta.
+ */
+export function generateBookingCode(length: number = 6): string {
   const chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  // 32 caracteres → 256 / 32 exacto, sin sesgo de módulo.
+  const bytes = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(bytes);
   let suffix = "";
-  for (let i = 0; i < 4; i++) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < length; i++) {
+    suffix += chars[bytes[i]! % chars.length];
   }
   return `UL-${suffix}`;
 }
@@ -347,6 +377,42 @@ export const bookingFormSchema = z.object({
 });
 
 export type BookingFormInput = z.infer<typeof bookingFormSchema>;
+
+/**
+ * Validación de servidor para una reserva completa (`BookingRow`) recibida
+ * desde el cliente, p. ej. en `/api/calendar/sync`.
+ */
+export const bookingRowSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    code: z.string().regex(/^UL-[0-9A-Z]{4,8}$/, "Código de reserva inválido."),
+    band_name: z.string().trim().min(1).max(200),
+    contact_name: z.string().max(120).nullable(),
+    phone: z.string().max(20),
+    starts_at: z.string().datetime({ offset: true }),
+    ends_at: z.string().datetime({ offset: true }),
+    hours: z.number().int().min(1).max(24),
+    total: z.number().nonnegative(),
+    paid: z.boolean(),
+    status: z.enum([
+      "pending",
+      "confirmed",
+      "cancelled",
+      "late_cancel",
+      "expired",
+      "no_show",
+      "completed",
+    ]),
+    notes: z.string().max(1000).nullable(),
+    admin_notes: z.string().max(1000).nullable(),
+    google_event_id: z.string().max(1024).nullable(),
+    source: z.enum(["web", "admin"]),
+    created_at: z.string().max(64),
+  })
+  .refine((b) => Date.parse(b.ends_at) > Date.parse(b.starts_at), {
+    message: "La hora de fin debe ser posterior al inicio.",
+    path: ["ends_at"],
+  });
 
 /**
  * Genera el contenido de archivo `.ics` (iCalendar) para agregar el ensayo

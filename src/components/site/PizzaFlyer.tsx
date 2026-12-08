@@ -77,11 +77,8 @@ export function PizzaFlyer() {
       </div>
 
       <div className="lg:col-span-5 flex flex-col items-start gap-4 border-t lg:border-t-0 lg:border-l border-tolex pt-8 lg:pt-0 lg:pl-10">
-        <div className="inline-flex items-center gap-2">
-          <BrandIcon network="whatsapp" className="w-5 h-5" />
-          <p className="font-label-caps text-ash">Comunidad · WhatsApp</p>
-        </div>
-        <h3 className="font-display-title text-3xl sm:text-5xl">
+        <h3 className="inline-flex items-center gap-3 font-display-title text-3xl sm:text-5xl">
+          <BrandIcon network="whatsapp" className="w-8 h-8 sm:w-10 sm:h-10" />
           únete al canal.
         </h3>
         <p className="text-ash max-w-md">

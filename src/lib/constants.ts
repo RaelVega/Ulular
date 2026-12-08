@@ -12,9 +12,14 @@ export const DEFAULT_CANCEL_NOTICE_HOURS = 24;
 export const DEFAULT_TOLERANCE_MINUTES = 15;
 
 export const WHATSAPP_NUMBER =
-  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "524425628121";
+  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "524424067325";
 
-export const WHATSAPP_DISPLAY = "442 562 8121";
+export const WHATSAPP_DISPLAY = "442 406 7325";
+
+// Transporte de equipo de audio (confirmado por la sala: 442 406 7325).
+export const TRANSPORT_WHATSAPP_NUMBER = "524424067325";
+
+export const TRANSPORT_WHATSAPP_DISPLAY = "442 406 7325";
 
 export const WHATSAPP_CHANNEL_URL =
   process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL ??

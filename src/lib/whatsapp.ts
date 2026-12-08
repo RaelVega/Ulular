@@ -1,4 +1,4 @@
-import { WHATSAPP_NUMBER } from "./constants";
+import { TRANSPORT_WHATSAPP_NUMBER, WHATSAPP_NUMBER } from "./constants";
 
 export function normalizePhoneForWhatsApp(phone: string): string {
   const digits = phone.replace(/\D/g, "");
@@ -23,6 +23,27 @@ export function buildSpecialScheduleWhatsAppUrl(detail?: string): string {
 export function buildServiceInquiryWhatsAppUrl(serviceName: string): string {
   const msg = `Hola Ulular, quiero pedir información sobre ${serviceName}.`;
   return buildWhatsAppUrl(WHATSAPP_NUMBER, msg);
+}
+
+export interface TransportQuoteDetails {
+  origin?: string;
+  destination?: string;
+  date?: string;
+  equipment?: string;
+}
+
+/** Cotización de transporte de equipo de audio (va al WhatsApp del servicio). */
+export function buildTransportQuoteWhatsAppUrl(
+  details: TransportQuoteDetails = {},
+): string {
+  const lines = [
+    "Hola Ulular, quiero cotizar el transporte de mi equipo de audio.",
+    `Origen: ${details.origin ?? ""}`,
+    `Destino: ${details.destination ?? ""}`,
+    `Fecha: ${details.date ?? ""}`,
+    `Equipo: ${details.equipment ?? ""}`,
+  ];
+  return buildWhatsAppUrl(TRANSPORT_WHATSAPP_NUMBER, lines.join("\n"));
 }
 
 export interface BookingMessageParams {

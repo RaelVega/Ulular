@@ -56,3 +56,17 @@ as $$
       and role in ('developer', 'superadmin')
   );
 $$;
+
+-- Las políticas de 0001_init.sql ("Solo owner actualiza settings" y
+-- "Solo owner administra perfiles") llaman a is_owner(), que comparaba contra el
+-- rol 'owner'. Tras cambiar el enum, ese literal ya no existe y la función
+-- fallaba con "invalid input value for enum staff_role". Se redefine con los
+-- roles nuevos para que esas políticas sigan funcionando.
+create or replace function public.is_owner()
+returns boolean
+language sql
+security definer
+stable
+as $$
+  select public.is_superadmin();
+$$;

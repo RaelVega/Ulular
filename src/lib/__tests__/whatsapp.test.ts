@@ -3,6 +3,7 @@ import {
   buildBandToStudioBookingUrl,
   buildSpecialScheduleWhatsAppUrl,
   buildStudioConfirmToBandUrl,
+  buildTransportQuoteWhatsAppUrl,
   normalizePhoneForWhatsApp,
 } from "../whatsapp";
 
@@ -14,7 +15,7 @@ describe("whatsapp helpers", () => {
 
   it("builds special schedule URL pointing to studio WhatsApp", () => {
     const url = buildSpecialScheduleWhatsAppUrl("Lunes 19:00");
-    expect(url).toContain("https://wa.me/524425628121?text=");
+    expect(url).toContain("https://wa.me/524424067325?text=");
     expect(decodeURIComponent(url)).toContain("Lunes 19:00");
   });
 
@@ -47,5 +48,31 @@ describe("whatsapp helpers", () => {
     });
     expect(url).toContain("https://wa.me/524421234567?text=");
     expect(decodeURIComponent(url)).toContain("Confirmado");
+  });
+
+  it("builds transport quote URL to the transport WhatsApp with blank fields", () => {
+    const url = buildTransportQuoteWhatsAppUrl();
+    expect(url).toContain("https://wa.me/524424067325?text=");
+    const decoded = decodeURIComponent(url);
+    expect(decoded).toContain("cotizar el transporte");
+    expect(decoded).toContain("Origen:");
+    expect(decoded).toContain("Destino:");
+    expect(decoded).toContain("Fecha:");
+    expect(decoded).toContain("Equipo:");
+  });
+
+  it("prefills transport quote details when provided", () => {
+    const decoded = decodeURIComponent(
+      buildTransportQuoteWhatsAppUrl({
+        origin: "Centro, Querétaro",
+        destination: "San Juan del Río",
+        date: "Sáb 12 dic",
+        equipment: "2 bocinas y una consola",
+      }),
+    );
+    expect(decoded).toContain("Origen: Centro, Querétaro");
+    expect(decoded).toContain("Destino: San Juan del Río");
+    expect(decoded).toContain("Fecha: Sáb 12 dic");
+    expect(decoded).toContain("Equipo: 2 bocinas y una consola");
   });
 });

@@ -62,7 +62,7 @@ export const DEFAULT_STAFF_LIST: StaffMember[] = [
   },
   {
     id: "staff-superadmin-1",
-    email: "ulularsaladeensayo@gmail.com",
+    email: "ulularsala@gmail.com",
     name: "Administración Ulular",
     role: "superadmin",
   },
@@ -142,7 +142,11 @@ export function loadStoredBookings(): BookingRow[] {
       ? (JSON.parse(raw) as BookingRow[])
       : getSeedBookings();
     const list = Array.isArray(initial) ? initial : getSeedBookings();
-    const { bookings: fresh, changed } = expireStalePendingBookings(list);
+    const { bookings: fresh, changed } = expireStalePendingBookings(
+      list,
+      Date.now(),
+      loadOperationalSettings().pendingTtlHours,
+    );
     if (!raw || changed) {
       window.localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(fresh));
     }
@@ -187,6 +191,19 @@ export function createNewBooking(params: {
   );
   const startMs = Date.parse(startsAtIso);
   const endMs = Date.parse(endsAtIso);
+
+  // Sin esta validación, un horario inválido producía NaN y la comparación de
+  // traslape (`bStart < endMs`) daba siempre false: se guardaba una reserva rota.
+  if (
+    !Number.isInteger(params.startHour) ||
+    !Number.isInteger(params.hours) ||
+    params.hours < 1 ||
+    !Number.isFinite(startMs) ||
+    !Number.isFinite(endMs) ||
+    endMs <= startMs
+  ) {
+    return { ok: false, error: "La fecha u horario de la reserva no es válido." };
+  }
 
   const conflict = existing.find((b) => {
     if (b.status !== "pending" && b.status !== "confirmed") return false;
@@ -247,14 +264,11 @@ export async function triggerCalendarSyncForBooking(
 }> {
   if (typeof window === "undefined") return { ok: false };
   try {
-    const settings = loadOperationalSettings();
     const res = await fetch("/api/calendar/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        booking,
-        calendarId: settings.googleCalendarId,
-      }),
+      // El calendario destino lo decide el servidor (GOOGLE_CALENDAR_ID).
+      body: JSON.stringify({ booking }),
     });
     if (!res.ok) return { ok: false };
     const data = (await res.json()) as {
@@ -300,7 +314,11 @@ export function cancelBookingByCode(
     };
   }
 
-  const nextStatus = evaluateCancellationStatus(target.starts_at, nowMs);
+  const nextStatus = evaluateCancellationStatus(
+    target.starts_at,
+    nowMs,
+    loadOperationalSettings().cancelNoticeHours,
+  );
   const updated: BookingRow = {
     ...target,
     status: nextStatus,
@@ -426,11 +444,9 @@ export function loadOperationalSettings(): OperationalSettings {
       settings.googleCalendarId = "raelvega33@gmail.com";
       saveOperationalSettings(settings);
     }
-    if (
-      settings.whatsappNumber === "524424067325" ||
-      settings.whatsappNumber === "4424067325"
-    ) {
-      settings.whatsappNumber = "524425628121";
+    // Limpia el número de pruebas que pudo quedar guardado en este navegador.
+    if (settings.whatsappNumber.replace(/\D/g, "").endsWith("4425628121")) {
+      settings.whatsappNumber = WHATSAPP_NUMBER;
       saveOperationalSettings(settings);
     }
     return settings;

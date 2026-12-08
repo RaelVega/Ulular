@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { BrandIcon, type BrandNetwork } from "@/components/ui/BrandIcon";
-import { Button } from "@/components/ui/Button";
 import { StudioIcon } from "@/components/ui/StudioIcon";
 import {
   canEditSettings,
@@ -11,20 +9,20 @@ import {
   canManageStaff,
   canViewPin,
   DEFAULT_OPERATIONAL_SETTINGS,
-  loadAdminSession,
-  loadOperationalSettings,
-  loadStoredStaffList,
-  saveOperationalSettings,
-  saveStoredStaffList,
   type AdminSession,
   type OperationalSettings,
   type StaffMember,
 } from "@/lib/bookings-store";
 import { SOCIAL_LINKS, type SocialLinksConfig } from "@/lib/constants";
 import {
-  loadStoredSocialLinks,
-  saveStoredSocialLinks,
-} from "@/lib/events-store";
+  addStaffMember,
+  listStaff,
+  loadAdminSettings,
+  removeStaffMember,
+  saveAdminSettings,
+} from "@/lib/data/admin";
+import { resolveAdminAuth } from "@/lib/data/auth";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   DEFAULT_GOOGLE_REVIEWS_CONFIG,
   loadGoogleReviewsConfig,
@@ -34,7 +32,12 @@ import {
   type GoogleReview,
   type GoogleReviewsConfig,
 } from "@/lib/reviews-store";
-import type { StaffRole } from "@/lib/supabase/types";
+import {
+  AdminButton,
+  AdminLinkButton,
+  AdminPageHeader,
+} from "@/components/admin/ui";
+import { STAFF_ROLE_HINT, STAFF_ROLE_LABEL, type StaffRole } from "@/lib/supabase/types";
 
 export default function AdminAjustesPage() {
   const [session, setSession] = useState<AdminSession | null>(null);
@@ -56,6 +59,10 @@ export default function AdminAjustesPage() {
   const [newRevRelative, setNewRevRelative] = useState("Hace unos días");
   const [newRevText, setNewRevText] = useState("");
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [staffError, setStaffError] = useState<string | null>(null);
+  // El PIN de cabina solo existe en modo demo; con Supabase se entra con Google.
+  const demoMode = !isSupabaseConfigured();
   const [gcalStatus, setGcalStatus] = useState<{
     configured: boolean;
     mode: string;
@@ -63,11 +70,27 @@ export default function AdminAjustesPage() {
     calendarId: string;
   } | null>(null);
 
+  const reloadStaff = () => {
+    listStaff()
+      .then(setStaffList)
+      .catch((err: unknown) =>
+        setStaffError(err instanceof Error ? err.message : "No se pudo cargar el equipo."),
+      );
+  };
+
   useEffect(() => {
-    setSession(loadAdminSession());
-    setLinks(loadStoredSocialLinks());
-    setOpSettings(loadOperationalSettings());
-    setStaffList(loadStoredStaffList());
+    void resolveAdminAuth().then((state) =>
+      setSession(state.status === "authorized" ? state.session : null),
+    );
+    loadAdminSettings()
+      .then(({ settings, socialLinks }) => {
+        setOpSettings(settings);
+        setLinks(socialLinks);
+      })
+      .catch((err: unknown) =>
+        setSaveError(err instanceof Error ? err.message : "No se pudieron cargar los ajustes."),
+      );
+    reloadStaff();
     setReviewsConfig(loadGoogleReviewsConfig());
     setReviewsList(loadStoredGoogleReviews());
     fetch("/api/calendar/status")
@@ -83,48 +106,65 @@ export default function AdminAjustesPage() {
   const userCanViewPin = canViewPin(role);
   const userCanManageReviews = canManageReviews(role);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!userCanEdit) return;
-    saveStoredSocialLinks(links);
-    saveOperationalSettings(opSettings);
+    setSaveError(null);
+    const res = await saveAdminSettings(opSettings, links);
+    if (!res.ok) {
+      setSaveError(res.error);
+      return;
+    }
     saveGoogleReviewsConfig(reviewsConfig);
     setSaved(true);
     window.setTimeout(() => setSaved(false), 3000);
   };
 
-  const handleAddStaff = (e: FormEvent) => {
+  const handleAddStaff = async (e: FormEvent) => {
     e.preventDefault();
     if (!userCanManageStaff) return;
+    setStaffError(null);
     const email = newStaffEmail.trim().toLowerCase();
-    if (!email || !email.includes("@")) return;
-    if (staffList.some((s) => s.email.toLowerCase() === email)) return;
-
-    const next: StaffMember[] = [
-      ...staffList,
-      {
-        id: `staff-${Date.now()}`,
-        email,
-        name: newStaffName.trim() || email.split("@")[0] || "Staff",
-        role: newStaffRole,
-      },
-    ];
-    setStaffList(next);
-    saveStoredStaffList(next);
+    if (!email || !email.includes("@")) {
+      setStaffError("Escribe un correo de Gmail válido.");
+      return;
+    }
+    // Solo un developer puede dar de alta a otro developer (también lo exige RLS).
+    if (newStaffRole === "developer" && role !== "developer") {
+      setStaffError("Solo un developer puede dar de alta a otro developer.");
+      return;
+    }
+    const res = await addStaffMember({
+      email,
+      name: newStaffName.trim() || email.split("@")[0] || "Staff",
+      role: newStaffRole,
+    });
+    if (!res.ok) {
+      setStaffError(res.error);
+      return;
+    }
+    reloadStaff();
     setNewStaffEmail("");
     setNewStaffName("");
   };
 
-  const handleRemoveStaff = (id: string) => {
+  const handleRemoveStaff = async (id: string) => {
     if (!userCanManageStaff) return;
     const target = staffList.find((s) => s.id === id);
     if (!target) return;
     // Solo un developer puede revocar a un developer
     if (target.role === "developer" && role !== "developer") return;
-
-    const next = staffList.filter((s) => s.id !== id);
-    setStaffList(next);
-    saveStoredStaffList(next);
+    if (target.email.toLowerCase() === session?.email.toLowerCase()) {
+      setStaffError("No puedes quitarte a ti mismo del equipo.");
+      return;
+    }
+    setStaffError(null);
+    const res = await removeStaffMember(target.email);
+    if (!res.ok) {
+      setStaffError(res.error);
+      return;
+    }
+    reloadStaff();
   };
 
   const handleAddReview = (e: FormEvent) => {
@@ -157,44 +197,36 @@ export default function AdminAjustesPage() {
   };
 
   return (
-    <div className="max-w-4xl space-y-12">
-      <div className="pb-6 border-b border-tolex flex items-center justify-between gap-4">
-        <div>
-          <p className="font-label-caps text-accent flex items-center gap-2">
-            <span>
-              {role === "developer"
-                ? "Configuración Global · Modo Desarrollador"
-                : role === "superadmin"
-                  ? "Configuración General · Modo Superadmin"
-                  : "Configuración · Modo Administrador (Solo lectura)"}
-            </span>
-          </p>
-          <h1 className="font-display-title text-3xl sm:text-5xl mt-1">
-            ajustes, tarifas y usuarios.
-          </h1>
-        </div>
-        <Link
-          href="/#redes"
-          aria-label="Ver redes en el sitio"
-          title="Ver en el sitio"
-          className="inline-flex items-center justify-center w-10 h-10 border border-tolex text-bone hover:border-accent hover:text-accent transition-colors"
-        >
-          <StudioIcon name="external" className="w-4 h-4" />
-        </Link>
-      </div>
+    <div className="max-w-5xl space-y-12">
+      <AdminPageHeader
+        eyebrow={
+          role === "developer"
+            ? "Ajustes · Desarrollador"
+            : role === "superadmin"
+              ? "Ajustes · Administrador"
+              : "Ajustes · Staff (solo lectura)"
+        }
+        title="ajustes y equipo."
+        actions={
+          <AdminLinkButton href="/#redes" variant="quiet">
+            <StudioIcon name="external" className="w-4 h-4" />
+            Ver en el sitio
+          </AdminLinkButton>
+        }
+      />
 
       {/* BANNER INFORMATIVO PARA MODO SOLO LECTURA (ADMIN) */}
       {isReadOnly && (
-        <div className="p-4 border border-accent/40 bg-ink-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 border border-tolex bg-ink-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+            <span aria-hidden="true">◷</span>
             <span className="font-mono-specs text-xs text-bone font-semibold">
-              Vista de Administrador · Modo Solo Lectura
+              Staff · solo lectura
             </span>
           </div>
           <p className="font-mono-specs text-[11px] text-ash">
             Puedes consultar las tarifas y la lista de personal, pero la edición
-            está reservada para Superadmin y Desarrollador.
+            está reservada para Administrador y Desarrollador.
           </p>
         </div>
       )}
@@ -202,8 +234,8 @@ export default function AdminAjustesPage() {
       <form onSubmit={handleSubmit} className="space-y-10">
         {/* 1. PARÁMETROS OPERATIVOS DE LA SALA */}
         <div>
-          <p className="font-label-caps text-accent pb-3 border-b border-tolex">
-            Parámetros operativos de la sala (tabla settings)
+          <p className="font-label-caps text-ash pb-3 border-b border-tolex">
+            Reglas de la sala
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4">
             <label className="flex flex-col gap-1.5">
@@ -222,7 +254,7 @@ export default function AdminAjustesPage() {
                     pricePerHour: Number(e.target.value) || 150,
                   })
                 }
-                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-accent disabled:opacity-60 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </label>
 
@@ -242,7 +274,7 @@ export default function AdminAjustesPage() {
                     minHours: Number(e.target.value) || 1,
                   })
                 }
-                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-accent disabled:opacity-60 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </label>
 
@@ -262,7 +294,7 @@ export default function AdminAjustesPage() {
                     cancelNoticeHours: Number(e.target.value) || 24,
                   })
                 }
-                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-accent disabled:opacity-60 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </label>
 
@@ -282,7 +314,7 @@ export default function AdminAjustesPage() {
                     pendingTtlHours: Number(e.target.value) || 24,
                   })
                 }
-                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-accent disabled:opacity-60 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </label>
 
@@ -300,7 +332,7 @@ export default function AdminAjustesPage() {
                     whatsappNumber: e.target.value,
                   })
                 }
-                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-accent disabled:opacity-60 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </label>
 
@@ -319,13 +351,14 @@ export default function AdminAjustesPage() {
                   })
                 }
                 placeholder="raelvega33@gmail.com"
-                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-accent disabled:opacity-60 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </label>
 
+            {demoMode && (
             <label className="flex flex-col gap-1.5">
-              <span className="font-label-caps text-xs text-accent">
-                Clave / PIN de acceso a Cabina Admin
+              <span className="font-label-caps text-xs text-bone">
+                Clave / PIN de acceso a Cabina Admin (solo modo demo)
               </span>
               {userCanViewPin ? (
                 <input
@@ -338,7 +371,7 @@ export default function AdminAjustesPage() {
                     })
                   }
                   placeholder="ulular2026"
-                  className="min-h-[44px] px-3 bg-ink-2 border border-accent/60 text-bone font-mono-specs text-sm focus:border-accent"
+                  className="min-h-[44px] px-3 bg-ink-2 border border-bone/60 text-bone font-mono-specs text-sm focus:border-bone"
                 />
               ) : (
                 <input
@@ -346,10 +379,11 @@ export default function AdminAjustesPage() {
                   disabled
                   value="••••••••••"
                   className="min-h-[44px] px-3 bg-ink border border-tolex text-ash font-mono-specs text-sm opacity-60 cursor-not-allowed"
-                  title="Oculto por seguridad: solo Superadmin y Desarrollador"
+                  title="Oculto por seguridad: solo Administrador y Desarrollador"
                 />
               )}
             </label>
+            )}
           </div>
         </div>
 
@@ -405,12 +439,17 @@ export default function AdminAjustesPage() {
         {/* BOTÓN GUARDAR (SOLO PARA DEVELOPER / SUPERADMIN) */}
         {userCanEdit && (
           <div className="flex items-center justify-between gap-4 pt-4">
-            <Button type="submit" className="px-6">
-              Guardar Parámetros y Redes
-            </Button>
+            <AdminButton type="submit" variant="primary">
+              Guardar ajustes y redes
+            </AdminButton>
             {saved && (
-              <span className="font-mono-specs text-xs text-[#10B981] animate-fade">
+              <span className="font-mono-specs text-xs text-bone animate-fade">
                 ✓ Ajustes guardados correctamente
+              </span>
+            )}
+            {saveError && (
+              <span role="alert" className="font-mono-specs text-xs text-bone">
+                ▪ {saveError}
               </span>
             )}
           </div>
@@ -420,7 +459,7 @@ export default function AdminAjustesPage() {
       {/* 3. ESTADO DE SINCRONIZACIÓN GOOGLE CALENDAR */}
       <div className="pt-8 border-t border-tolex space-y-4">
         <div>
-          <p className="font-label-caps text-accent">
+          <p className="font-label-caps text-ash">
             Google Calendar API · Estado de Conexión
           </p>
           <h2 className="font-display-title text-2xl sm:text-3xl mt-1">
@@ -435,7 +474,7 @@ export default function AdminAjustesPage() {
             </span>
             <span
               className={`font-mono-specs text-xs font-bold ${
-                gcalStatus?.configured ? "text-[#10B981]" : "text-accent"
+                gcalStatus?.configured ? "text-bone" : "text-ash"
               }`}
             >
               {gcalStatus?.configured ? "● CONECTADO" : "○ MODO LOCAL / DEMO"}
@@ -467,8 +506,8 @@ export default function AdminAjustesPage() {
       {/* 4. EQUIPO Y ROLES DE ACCESO */}
       <div className="pt-8 border-t border-tolex space-y-6">
         <div>
-          <p className="font-label-caps text-accent">
-            Permisos · Developer · Superadmin · Admin
+          <p className="font-label-caps text-ash">
+            Permisos · Desarrollador · Administrador · Staff
           </p>
           <h2 className="font-display-title text-2xl sm:text-3xl mt-1">
             equipo y roles de acceso.
@@ -479,6 +518,15 @@ export default function AdminAjustesPage() {
               : "Lista de personal autorizado (modo consulta)."}
           </p>
         </div>
+
+        {staffError && (
+          <p
+            role="alert"
+            className="p-3 border border-bone/60 bg-ink font-mono-specs text-xs text-bone"
+          >
+            ▪ {staffError}
+          </p>
+        )}
 
         {/* Formulario solo visible si tiene permisos de gestión */}
         {userCanManageStaff && (
@@ -520,21 +568,25 @@ export default function AdminAjustesPage() {
                 onChange={(e) => setNewStaffRole(e.target.value as StaffRole)}
                 className="min-h-[42px] px-2 bg-ink border border-tolex text-bone font-mono-specs text-xs uppercase"
               >
-                <option value="admin">ADMIN</option>
-                <option value="superadmin">SUPERADMIN</option>
+                <option value="admin">{STAFF_ROLE_LABEL.admin}</option>
+                <option value="superadmin">{STAFF_ROLE_LABEL.superadmin}</option>
                 {role === "developer" && (
-                  <option value="developer">DEVELOPER</option>
+                  <option value="developer">{STAFF_ROLE_LABEL.developer}</option>
                 )}
               </select>
+              <span className="font-mono-specs text-[10px] text-ash normal-case">
+                {STAFF_ROLE_HINT[newStaffRole]}
+              </span>
             </label>
 
             <div className="sm:col-span-2">
-              <Button
+              <AdminButton
                 type="submit"
-                className="w-full min-h-[42px] text-xs px-2"
+                variant="primary"
+                className="w-full"
               >
                 Autorizar
-              </Button>
+              </AdminButton>
             </div>
           </form>
         )}
@@ -548,7 +600,7 @@ export default function AdminAjustesPage() {
 
             const badgeStyle =
               member.role === "developer"
-                ? "border-accent text-accent bg-accent/10 font-bold"
+                ? "border-bone bg-bone text-ink font-bold"
                 : member.role === "superadmin"
                   ? "border-bone/70 text-bone bg-ink-3 font-semibold"
                   : "border-tolex bg-ink-2 text-ash";
@@ -566,13 +618,13 @@ export default function AdminAjustesPage() {
                   <span
                     className={`border px-2 py-0.5 text-[10px] uppercase tracking-wider ${badgeStyle}`}
                   >
-                    {member.role}
+                    {STAFF_ROLE_LABEL[member.role]}
                   </span>
                   {canRevokeThis && (
                     <button
                       type="button"
                       onClick={() => handleRemoveStaff(member.id)}
-                      className="text-ash hover:text-[#EF4444] cursor-pointer"
+                      className="text-ash hover:text-bone cursor-pointer"
                     >
                       Revocar ✕
                     </button>
@@ -587,7 +639,7 @@ export default function AdminAjustesPage() {
       {/* 5. RESEÑAS DE GOOGLE MAPS (ORDENADAS DE MÁS ESTRELLAS A MENOS Y MÁS RECIENTES) */}
       <div className="pt-8 border-t border-tolex space-y-6">
         <div>
-          <p className="font-label-caps text-accent">
+          <p className="font-label-caps text-ash">
             Google Places API + Reseñas Verificadas
           </p>
           <h2 className="font-display-title text-2xl sm:text-3xl mt-1">
@@ -651,7 +703,7 @@ export default function AdminAjustesPage() {
               onSubmit={handleAddReview}
               className="border border-tolex bg-ink-2 p-4 space-y-4"
             >
-              <p className="font-mono-specs text-xs text-accent uppercase tracking-[0.14em]">
+              <p className="font-mono-specs text-xs text-bone uppercase tracking-[0.14em]">
                 + Agregar reseña verificada de Google Maps
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -731,9 +783,9 @@ export default function AdminAjustesPage() {
               </label>
 
               <div className="flex justify-end">
-                <Button type="submit" className="min-h-[40px] text-xs px-4">
+                <AdminButton type="submit" variant="primary">
                   Guardar y ordenar reseña
-                </Button>
+                </AdminButton>
               </div>
             </form>
           </>
@@ -747,7 +799,7 @@ export default function AdminAjustesPage() {
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-accent font-bold">{rev.rating} ★</span>
+                  <span className="text-bone font-bold">{rev.rating} ★</span>
                   <strong className="text-bone">{rev.authorName}</strong>
                   <span className="text-ash">· {rev.relativeTimeLabel}</span>
                 </div>
@@ -757,7 +809,7 @@ export default function AdminAjustesPage() {
                 <button
                   type="button"
                   onClick={() => handleRemoveReview(rev.id)}
-                  className="text-ash hover:text-[#EF4444] cursor-pointer shrink-0 self-end sm:self-center"
+                  className="text-ash hover:text-bone cursor-pointer shrink-0 self-end sm:self-center"
                 >
                   Eliminar ✕
                 </button>
@@ -788,7 +840,7 @@ function SocialFieldRow({
   return (
     <label className="py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
       <span className="sm:col-span-4 flex items-center gap-3 font-label-caps text-xs text-bone">
-        <BrandIcon network={network} className="w-5 h-5" />
+        <BrandIcon network={network} className="w-5 h-5 grayscale" />
         <span>{label}</span>
       </span>
       <input
@@ -797,7 +849,7 @@ function SocialFieldRow({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="sm:col-span-8 w-full min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-accent disabled:opacity-60 disabled:cursor-not-allowed"
+        className="sm:col-span-8 w-full min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
       />
     </label>
   );

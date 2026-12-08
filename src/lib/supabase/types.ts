@@ -11,8 +11,22 @@ export type BookingStatus =
 
 export type StaffRole = "developer" | "superadmin" | "admin";
 
-export interface ProfileRow {
-  id: string;
+/** Nombre visible de cada rol en el panel. */
+export const STAFF_ROLE_LABEL: Record<StaffRole, string> = {
+  developer: "Desarrollador",
+  superadmin: "Administrador",
+  admin: "Staff",
+};
+
+/** Qué puede hacer cada rol (texto de ayuda en Ajustes → Equipo). */
+export const STAFF_ROLE_HINT: Record<StaffRole, string> = {
+  developer: "Todo, incluido dar de alta a otros desarrolladores.",
+  superadmin: "Todo el panel: reservas, eventos, precios, ajustes y equipo.",
+  admin: "Reservas y eventos. Ve los ajustes, pero no los cambia.",
+};
+
+/** Allowlist del panel por correo (migración 0003). */
+export interface StaffMemberRow {
   email: string;
   full_name: string | null;
   role: StaffRole;

@@ -21,7 +21,6 @@ export function GoogleReviewsSection() {
     DEFAULT_GOOGLE_REVIEWS_CONFIG,
   );
   const [filterFiveStarsOnly, setFilterFiveStarsOnly] = useState(false);
-  const [syncMode, setSyncMode] = useState<"curated" | "live">("curated");
 
   useEffect(() => {
     const syncLocal = () => {
@@ -47,7 +46,6 @@ export function GoogleReviewsSection() {
             Array.isArray(data.reviews) &&
             data.reviews.length > 0
           ) {
-            setSyncMode("live");
             const combined = [...(data.reviews as GoogleReview[]), ...localRevs];
             const seen = new Set<string>();
             const deduped = combined.filter((item) => {
@@ -87,37 +85,16 @@ export function GoogleReviewsSection() {
         {/* Encabezado arquitectónico */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-10">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                style={{ borderRadius: "9999px" }}
-                className="w-2 h-2 rounded-full bg-accent"
-              />
-              <p className="font-label-caps text-ash">
-                Google Maps · Opiniones Verificadas de la Escena
-              </p>
-            </div>
-            <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] mt-2">
-              lo que dicen las <span className="text-accent">bandas.</span>
+            <h2 className="font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] text-bone">
+              reseñas.
             </h2>
           </div>
 
           <div className="lg:col-span-5 border-l-2 border-accent pl-5 flex flex-col justify-between gap-3">
             <p className="text-sm sm:text-base text-ash">
-              Reseñas de músicos, productores y proyectos que ensayan y graban
-              en Ulular Sala de Ensayo, ordenadas automáticamente de mayor
-              calificación a menor y de más reciente a más antigua.
+              Reseñas de músicos y proyectos que ensayan y graban en Ulular Sala de
+              Ensayo.
             </p>
-            <div className="flex flex-wrap items-center gap-2 font-mono-specs text-[0.68rem] text-bone">
-              <span className="px-2 py-0.5 border border-accent text-accent uppercase">
-                ★ Más estrellas → Más recientes
-              </span>
-              <span className="px-2 py-0.5 border border-tolex text-ash">
-                {syncMode === "live"
-                  ? "Google Places API · En vivo"
-                  : `Ficha Google Maps ${config.kgmid}`}
-              </span>
-            </div>
           </div>
         </div>
 

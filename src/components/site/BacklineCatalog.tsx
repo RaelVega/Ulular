@@ -24,17 +24,7 @@ export function BacklineCatalog() {
       {/* Encabezado limpio del catálogo (sin selector de marcos ni nube cargada de etiquetas) */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              style={{ borderRadius: "9999px" }}
-              className="h-2 w-2 rounded-full bg-accent"
-            />
-            <p className="font-label-caps text-ash">
-              Catálogo oficial Backline Ulular · 21 equipos disponibles
-            </p>
-          </div>
-          <h3 className="font-display-title text-[clamp(2rem,5vw,3.5rem)] mt-2 text-bone">
+          <h3 className="font-display-title text-[clamp(2rem,5vw,3.5rem)] text-bone">
             catálogo de <span className="text-accent">backline.</span>
           </h3>
           <p className="mt-2 max-w-[68ch] text-sm text-ash">

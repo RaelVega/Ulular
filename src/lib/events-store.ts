@@ -4,6 +4,7 @@ import {
   type SocialLinksConfig,
   type UlularEvent,
 } from "./constants";
+import { isSupabaseConfigured } from "./supabase/config";
 
 const EVENTS_STORAGE_KEY = "ulular_events_v1";
 const SOCIALS_STORAGE_KEY = "ulular_socials_v1";
@@ -73,7 +74,9 @@ export function loadStoredEvents(): UlularEvent[] {
   if (typeof window === "undefined") return DEFAULT_EVENTS;
   try {
     const raw = window.localStorage.getItem(EVENTS_STORAGE_KEY);
-    if (!raw) return DEFAULT_EVENTS;
+    // Con Supabase, la caché se llena desde la BD (SiteContentSync); mientras
+    // tanto no se muestran los eventos de ejemplo.
+    if (!raw) return isSupabaseConfigured() ? [] : DEFAULT_EVENTS;
     const parsed = JSON.parse(raw) as UlularEvent[];
     return Array.isArray(parsed) ? parsed : DEFAULT_EVENTS;
   } catch {

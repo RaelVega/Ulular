@@ -101,7 +101,7 @@ create table bookings (
   notes text,
   admin_notes text,
   google_event_id text,
-  source text not null default 'web',
+  source text not null default 'web' check (source in ('web', 'admin')),
   created_at timestamptz not null default now(),
   check (ends_at > starts_at),
   -- Anti-doble-reserva a nivel base de datos
