@@ -68,8 +68,6 @@
 
 ### 🔴 Alta Prioridad
 
-0. **Pendiente de Rael (2026-12-08): mandar la «Imagen #10»** sobre cómo se entregan las Live Sessions (editada / 360° interactiva). No llegó; el texto actual de `/live-sessions` se redactó sin ella y hay que revisarlo cuando llegue.
-
 1. **Google Calendar Real (Service Account)**
    - Crear proyecto en Google Cloud Console y habilitar **Google Calendar API**.
    - Crear Service Account y descargar JSON.

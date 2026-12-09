@@ -28,7 +28,7 @@ const SAMPLE_EVENT_BASE: SampleEvent[] = [
     time: "18:00",
     venue: "Ulular Sala",
     tag: "Live Session",
-    description: `Sesión acústica en vivo en Ulular Sala y por live streaming. ${ACOUSTIC_RULES}`,
+    description: `Delta blues / hill country desde Querétaro. Originario del Estado de México, Jr. Willy toca dentro y fuera del país desde 2013 (Queretablues, festivales de blues en Colombia, Paraguay y Argentina, Pozos Blues). Sesión acústica en Ulular Sala y por live streaming. ${ACOUSTIC_RULES}`,
   },
   {
     key: "fher-rodriguez",
@@ -38,7 +38,8 @@ const SAMPLE_EVENT_BASE: SampleEvent[] = [
     time: "19:00",
     venue: "Ulular Sala",
     tag: "Live Session",
-    description: "Sesión acústica en vivo en Ulular Sala y por live streaming.",
+    description:
+      "Rock / baladas desde Sonora y Querétaro. Nuevo talento de la escena queretana interpretando material propio: un timbre de voz potente y una guitarra. Sesión acústica en Ulular Sala y por live streaming.",
   },
   {
     key: "dojua",
@@ -125,11 +126,15 @@ const SAMPLE_EVENT_BASE: SampleEvent[] = [
   },
 ];
 
+/** El flyer de cada evento vive en `public/eventos/<key>.jpg`. */
 export const SAMPLE_EVENTS: UlularEvent[] = SAMPLE_EVENT_BASE.flatMap(
-  ({ key, pastDate, futureDate, ...rest }) => [
-    { ...rest, id: `ej-${key}-pasado`, date: pastDate },
-    { ...rest, id: `ej-${key}-proximo`, date: futureDate },
-  ],
+  ({ key, pastDate, futureDate, ...rest }) => {
+    const flyerUrl = `/eventos/${key}.jpg`;
+    return [
+      { ...rest, flyerUrl, id: `ej-${key}-pasado`, date: pastDate },
+      { ...rest, flyerUrl, id: `ej-${key}-proximo`, date: futureDate },
+    ];
+  },
 );
 
 /** Títulos de los eventos de ejemplo (para borrarlos de Supabase). */

@@ -13,9 +13,10 @@
   --theme-white: #ffffff;
 
   /* Acento predeterminado del tema oscuro: morado (el usuario puede cambiarlo).
-     El texto sobre el acento es oscuro para cumplir contraste AA con tonos vivos. */
+     Texto blanco sobre morado, azul y rojo; oscuro sobre ámbar, verde y
+     monocromo (ver variantes abajo). */
   --theme-accent: #a855f7;
-  --theme-accent-contrast: #0a0a0a;
+  --theme-accent-contrast: #ffffff;
   --theme-accent-soft: rgba(168, 85, 247, 0.16);
 }
 
@@ -47,10 +48,12 @@
 }
 
 [data-accent="amber"] {
+  --theme-accent-contrast: #0a0a0a;
   --theme-accent: #f59e0b;
   --theme-accent-soft: rgba(245, 158, 11, 0.15);
 }
 [data-theme="light"][data-accent="amber"] {
+  --theme-accent-contrast: #ffffff;
   --theme-accent: #b45309;
   --theme-accent-soft: rgba(180, 83, 9, 0.12);
 }
@@ -65,10 +68,12 @@
 }
 
 [data-accent="emerald"] {
+  --theme-accent-contrast: #0a0a0a;
   --theme-accent: #10b981;
   --theme-accent-soft: rgba(16, 185, 129, 0.15);
 }
 [data-theme="light"][data-accent="emerald"] {
+  --theme-accent-contrast: #ffffff;
   --theme-accent: #047857;
   --theme-accent-soft: rgba(4, 120, 87, 0.12);
 }
@@ -83,6 +88,7 @@
 }
 
 [data-accent="mono"] {
+  --theme-accent-contrast: var(--theme-ink);
   --theme-accent: var(--theme-bone);
   --theme-accent-soft: rgba(154, 154, 154, 0.12);
 }
@@ -366,54 +372,25 @@ body::after {
   }
 }
 
-/* Botón principal con anillos (solo hero y barra flotante): rectángulos
-   blancos que salen del borde del botón y se desvanecen. Van dos desfasados
-   medio ciclo y cada uno nace y muere transparente, así que el reinicio no se
-   nota. Cuánto crecen se ajusta con --sonar-x (a los lados) y --sonar-y
-   (arriba/abajo); el header y la barra del celular usan menos a los lados para
-   no tocar los botones vecinos. */
-.ulular-btn-sonar {
-  overflow: visible !important;
+/* Botones secundarios del header (tema, acento, menú): mismo efecto 3D del
+   botón principal (sombra dura desplazada), pero en gris para no competir con
+   «Reserva tu ensayo». */
+.ulular-btn-3d {
+  box-shadow: 3px 3px 0 0 var(--color-smoke);
+  transition:
+    translate 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
 }
-.ulular-btn-sonar::before,
-.ulular-btn-sonar::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  z-index: -1;
-  border: 2px solid #ffffff;
-  pointer-events: none;
-  opacity: 0;
-  animation: ulular-sonar-ring 2.4s cubic-bezier(0.2, 0.55, 0.4, 1) infinite;
-}
-.ulular-btn-sonar::after {
-  animation-delay: -1.2s;
-}
-@keyframes ulular-sonar-ring {
-  0% {
-    inset: -2px;
-    opacity: 0;
-  }
-  8% {
-    opacity: 0.5;
-  }
-  45% {
-    opacity: 0.32;
-  }
-  100% {
-    top: calc(-1 * var(--sonar-y, 30px));
-    bottom: calc(-1 * var(--sonar-y, 30px));
-    left: calc(-1 * var(--sonar-x, 30px));
-    right: calc(-1 * var(--sonar-x, 30px));
-    opacity: 0;
+@media (hover: hover) {
+  .ulular-btn-3d:hover {
+    translate: -1px -1px;
+    box-shadow: 4px 4px 0 0 var(--color-smoke);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ulular-btn-sonar::before,
-  .ulular-btn-sonar::after {
-    animation: none;
-    opacity: 0;
-  }
+.ulular-btn-3d:active {
+  translate: 3px 3px;
+  box-shadow: 0 0 0 0 var(--color-smoke);
 }
 
 /* Microvibración en hover para botones primarios (solo dispositivos con hover) */

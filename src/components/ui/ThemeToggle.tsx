@@ -121,9 +121,9 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         title={
           theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"
         }
-        className={`inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-10 ${
+        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-10 ${
           compact ? "w-10 px-0" : "px-3"
-        } font-mono-specs text-[0.68rem] uppercase tracking-wider cursor-pointer transition-colors shrink-0`}
+        } font-mono-specs text-[0.68rem] uppercase tracking-wider cursor-pointer shrink-0`}
       >
         {theme === "dark" ? (
           <>
@@ -163,9 +163,9 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         onClick={() => setPaletteOpen((v) => !v)}
         aria-label="Cambiar color de acento"
         title="Probar color de acento"
-        className={`inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-10 ${
+        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-10 ${
           compact ? "w-10 px-0" : "px-3"
-        } font-mono-specs text-[0.68rem] cursor-pointer transition-colors shrink-0`}
+        } font-mono-specs text-[0.68rem] cursor-pointer shrink-0`}
       >
         <span
           style={{

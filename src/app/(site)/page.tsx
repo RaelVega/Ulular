@@ -278,10 +278,6 @@ export default function HomePage() {
         />
 
         <div className="ulular-scroll-fade relative z-10 flex flex-col items-center lg:items-start lg:max-w-[52%]">
-          <p className="inline-flex items-center gap-1.5 font-label-caps text-ash">
-            <StudioIcon name="pin" className="w-4 h-4 text-accent" />
-            Querétaro, Centro
-          </p>
 
           <h1 aria-label="Ulular Sala de Ensayo" className="text-white m-0">
             <span
@@ -305,7 +301,7 @@ export default function HomePage() {
               id="hero-cta-anchor"
               className="isolate flex flex-wrap items-center justify-center lg:justify-start gap-3"
             >
-              <Button href="/reservar" sonar>
+              <Button href="/reservar">
                 Reserva tu ensayo
               </Button>
             </div>

@@ -14,8 +14,6 @@ export type ButtonVariant = "primary" | "ghost";
 interface BaseProps {
   variant?: ButtonVariant;
   withLed?: boolean;
-  /** Anillos animados alrededor del botón: solo para el CTA del hero y la barra de reservar. */
-  sonar?: boolean;
   children: ReactNode;
   className?: string;
 }
@@ -64,7 +62,6 @@ export function Button(props: ButtonProps) {
   const {
     variant = "primary",
     withLed = false,
-    sonar = false,
     children,
     className = "",
     ...rest
@@ -77,11 +74,9 @@ export function Button(props: ButtonProps) {
 
   const variantClasses =
     variant === "primary"
-      ? // Bloque de acento con borde y sombra dura desplazada (sin difuminar) y un
-        // anillo que se expande como los del logo (`.ulular-btn-sonar`).
+      ? // Bloque de acento con borde y sombra dura desplazada (sin difuminar).
         "bg-accent text-accent-contrast border-2 border-bone shadow-[5px_5px_0_0_var(--color-bone)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_0_var(--color-bone)] active:translate-x-[5px] active:translate-y-[5px] active:shadow-none"
       : "bg-transparent text-bone border border-bone hover:bg-bone hover:text-ink";
-  const sonarClass = variant === "primary" && sonar ? " ulular-btn-sonar" : "";
 
   const content = (
     <>
@@ -130,7 +125,7 @@ export function Button(props: ButtonProps) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={handleClick}
-          className={`${baseClasses} ${variantClasses}${sonarClass} ${className}`.trim()}
+          className={`${baseClasses} ${variantClasses} ${className}`.trim()}
           {...anchorRest}
         >
           {content}
@@ -145,7 +140,7 @@ export function Button(props: ButtonProps) {
         }}
         href={href}
         onClick={handleClick}
-        className={`${baseClasses} ${variantClasses}${sonarClass} ${className}`.trim()}
+        className={`${baseClasses} ${variantClasses} ${className}`.trim()}
         {...anchorRest}
       >
         {content}
@@ -167,7 +162,7 @@ export function Button(props: ButtonProps) {
         }
         onClick?.(e);
       }}
-      className={`${baseClasses} ${variantClasses}${sonarClass} ${className}`.trim()}
+      className={`${baseClasses} ${variantClasses} ${className}`.trim()}
       {...buttonRest}
     >
       {content}

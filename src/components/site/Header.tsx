@@ -159,8 +159,7 @@ export function Header() {
             >
               <Button
                 href="/reservar"
-                sonar
-                className="!min-h-[40px] h-10 !py-0 px-4 text-[0.72rem] whitespace-nowrap [--sonar-x:9px] [--sonar-y:16px]"
+                className="!min-h-[40px] h-10 !py-0 px-4 text-[0.72rem] whitespace-nowrap"
               >
                 Reserva tu ensayo
               </Button>
@@ -172,7 +171,7 @@ export function Header() {
               aria-expanded={menuOpen}
               aria-controls="ulular-site-menu"
               aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
-              className="inline-flex items-center justify-center text-bone border border-tolex bg-ink-2 h-10 w-10 shrink-0 cursor-pointer hover:border-accent transition-colors"
+              className="ulular-btn-3d inline-flex items-center justify-center text-bone border border-tolex bg-ink-2 h-10 w-10 shrink-0 cursor-pointer hover:border-accent"
             >
               {menuOpen ? (
                 <svg

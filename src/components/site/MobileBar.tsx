@@ -58,11 +58,7 @@ export function MobileBar() {
             : "opacity-0 translate-y-4 scale-95 pointer-events-none select-none"
         }`}
       >
-        <Button
-          href="/reservar"
-          sonar
-          className="w-full [--sonar-x:9px] [--sonar-y:26px]"
-        >
+        <Button href="/reservar" className="w-full">
           Reserva tu ensayo
         </Button>
       </div>
