@@ -159,7 +159,8 @@ export function Header() {
             >
               <Button
                 href="/reservar"
-                className="!min-h-[40px] h-10 !py-0 px-4 text-[0.72rem] whitespace-nowrap"
+                sonar
+                className="!min-h-[40px] h-10 !py-0 px-4 text-[0.72rem] whitespace-nowrap [--sonar-x:9px] [--sonar-y:16px]"
               >
                 Reserva tu ensayo
               </Button>

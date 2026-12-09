@@ -86,7 +86,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
             onClick={() => setTab("upcoming")}
             className={`min-h-[44px] px-4 sm:px-5 font-label-caps text-xs cursor-pointer transition-colors ${
               tab === "upcoming"
-                ? "bg-accent text-white"
+                ? "bg-accent text-accent-contrast"
                 : "bg-transparent text-bone hover:bg-ink-3"
             }`}
           >
@@ -99,7 +99,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
             onClick={() => setTab("past")}
             className={`min-h-[44px] px-4 sm:px-5 font-label-caps text-xs cursor-pointer transition-colors border-l border-tolex ${
               tab === "past"
-                ? "bg-accent text-white"
+                ? "bg-accent text-accent-contrast"
                 : "bg-transparent text-bone hover:bg-ink-3"
             }`}
           >

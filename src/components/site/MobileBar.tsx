@@ -60,7 +60,8 @@ export function MobileBar() {
       >
         <Button
           href="/reservar"
-          className="w-full shadow-[0_10px_28px_rgba(0,0,0,0.85),0_0_24px_var(--theme-accent-soft)]"
+          sonar
+          className="w-full [--sonar-x:9px] [--sonar-y:26px]"
         >
           Reserva tu ensayo
         </Button>

@@ -14,6 +14,8 @@ export type ButtonVariant = "primary" | "ghost";
 interface BaseProps {
   variant?: ButtonVariant;
   withLed?: boolean;
+  /** Anillos animados alrededor del botón: solo para el CTA del hero y la barra de reservar. */
+  sonar?: boolean;
   children: ReactNode;
   className?: string;
 }
@@ -55,13 +57,14 @@ function spawnSonarRipple(el: HTMLElement, clientX: number, clientY: number) {
 
 /**
  * Botón principal de Ulular:
- * - primary: bloque en color de acento activo con halo luminoso, pulso LED en vivo y flecha reactiva.
+ * - primary: bloque de acento con sombra dura y anillo que se expande (sin halo ni brillo), con flecha reactiva.
  * - ghost: transparente con borde bone; en hover se invierte a bone con texto ink.
  */
 export function Button(props: ButtonProps) {
   const {
     variant = "primary",
-    withLed = variant === "primary",
+    withLed = false,
+    sonar = false,
     children,
     className = "",
     ...rest
@@ -70,32 +73,29 @@ export function Button(props: ButtonProps) {
   const ref = useRef<HTMLElement | null>(null);
 
   const baseClasses =
-    "group relative overflow-hidden inline-flex items-center justify-center gap-3 min-h-[54px] px-7 font-display font-black text-[0.82rem] tracking-[0.15em] uppercase transition-all duration-200 cursor-pointer select-none active:scale-[0.98] ulular-btn-buzz";
+    "group relative overflow-hidden inline-flex items-center justify-center gap-3 whitespace-nowrap min-h-[54px] px-7 font-display font-black text-[0.82rem] tracking-[0.15em] uppercase transition-all duration-200 cursor-pointer select-none active:scale-[0.98] ulular-btn-buzz";
 
   const variantClasses =
     variant === "primary"
-      ? "bg-accent text-white border-2 border-accent shadow-[0_0_26px_var(--theme-accent-soft),0_0_12px_var(--color-accent)] hover:brightness-110 hover:shadow-[0_0_36px_var(--color-accent)]"
+      ? // Bloque de acento con borde y sombra dura desplazada (sin difuminar) y un
+        // anillo que se expande como los del logo (`.ulular-btn-sonar`).
+        "bg-accent text-accent-contrast border-2 border-bone shadow-[5px_5px_0_0_var(--color-bone)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_0_var(--color-bone)] active:translate-x-[5px] active:translate-y-[5px] active:shadow-none"
       : "bg-transparent text-bone border border-bone hover:bg-bone hover:text-ink";
+  const sonarClass = variant === "primary" && sonar ? " ulular-btn-sonar" : "";
 
   const content = (
     <>
-      {variant === "primary" && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full"
-        />
-      )}
       {withLed && (
         <span className="relative inline-flex items-center justify-center w-3.5 h-3.5 shrink-0">
           <span
             aria-hidden="true"
             style={{ borderRadius: "9999px" }}
-            className="absolute inset-0 rounded-full bg-white animate-ping opacity-80"
+            className="absolute inset-0 rounded-full bg-current animate-ping opacity-60"
           />
           <span
             aria-hidden="true"
             style={{ borderRadius: "9999px" }}
-            className="relative w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_8px_#fff] transition-transform duration-200 group-hover:scale-125"
+            className="relative w-2.5 h-2.5 rounded-full bg-current transition-transform duration-200 group-hover:scale-125"
           />
         </span>
       )}
@@ -130,7 +130,7 @@ export function Button(props: ButtonProps) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={handleClick}
-          className={`${baseClasses} ${variantClasses} ${className}`.trim()}
+          className={`${baseClasses} ${variantClasses}${sonarClass} ${className}`.trim()}
           {...anchorRest}
         >
           {content}
@@ -145,7 +145,7 @@ export function Button(props: ButtonProps) {
         }}
         href={href}
         onClick={handleClick}
-        className={`${baseClasses} ${variantClasses} ${className}`.trim()}
+        className={`${baseClasses} ${variantClasses}${sonarClass} ${className}`.trim()}
         {...anchorRest}
       >
         {content}
@@ -167,7 +167,7 @@ export function Button(props: ButtonProps) {
         }
         onClick?.(e);
       }}
-      className={`${baseClasses} ${variantClasses} ${className}`.trim()}
+      className={`${baseClasses} ${variantClasses}${sonarClass} ${className}`.trim()}
       {...buttonRest}
     >
       {content}

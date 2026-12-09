@@ -315,7 +315,7 @@ export default function ReservaStatusPage() {
               })}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 bg-accent px-5 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-white hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2.5 bg-accent px-5 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-accent-contrast hover:opacity-90 transition-opacity"
             >
               <BrandIcon network="whatsapp" className="w-4 h-4" />
               <span>Enviar / confirmar por WhatsApp ↗</span>
@@ -394,7 +394,7 @@ export default function ReservaStatusPage() {
                 type="button"
                 disabled={cancelling || phoneLast4.length !== 4}
                 onClick={handleConfirmCancel}
-                className="bg-[#EF4444] px-4 py-2.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.12em] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-[#B91C1C] px-4 py-2.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.12em] text-[#ffffff] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {cancelling ? "Cancelando..." : "Sí, cancelar ensayo"}
               </button>

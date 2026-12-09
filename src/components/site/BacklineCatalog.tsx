@@ -78,7 +78,7 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent hover:text-white transition-colors self-start lg:self-auto shrink-0"
+            className="inline-flex items-center gap-2 border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent hover:text-accent-contrast transition-colors self-start lg:self-auto shrink-0"
           >
             <span>Cotizar paquete o evento completo ↗</span>
           </a>
@@ -103,7 +103,7 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                 onClick={() => setActiveCategory(cat.id)}
                 className={`px-3.5 py-2 font-mono-specs text-xs tracking-[0.1em] uppercase cursor-pointer transition-colors border ${
                   active
-                    ? "border-accent bg-accent text-white font-semibold"
+                    ? "border-accent bg-accent text-accent-contrast font-semibold"
                     : "border-tolex bg-ink-2/50 text-ash hover:border-smoke hover:text-bone"
                 }`}
               >
@@ -250,7 +250,7 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                 )}
               </ul>
             </div>
-            <span className="inline-flex items-center justify-between gap-4 border border-accent bg-accent px-5 py-4 text-white">
+            <span className="inline-flex items-center justify-between gap-4 border border-accent bg-accent px-5 py-4 text-accent-contrast">
               <span className="font-display-title text-xl sm:text-2xl">
                 ver catálogo completo
               </span>
@@ -333,7 +333,7 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 bg-accent px-4 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-white hover:opacity-90 transition-opacity"
+                  className="inline-flex w-full items-center justify-center gap-2 bg-accent px-4 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-accent-contrast hover:opacity-90 transition-opacity"
                 >
                   Cotizar por WhatsApp ↗
                 </a>

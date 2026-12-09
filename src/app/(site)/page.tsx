@@ -303,9 +303,11 @@ export default function HomePage() {
           <div className="ulular-fadeup-anim mt-5 lg:mt-7 flex flex-col items-center lg:items-start">
             <div
               id="hero-cta-anchor"
-              className="flex flex-wrap items-center justify-center lg:justify-start gap-3"
+              className="isolate flex flex-wrap items-center justify-center lg:justify-start gap-3"
             >
-              <Button href="/reservar">Reserva tu ensayo</Button>
+              <Button href="/reservar" sonar>
+                Reserva tu ensayo
+              </Button>
             </div>
 
             {/* Redes y contacto en el Hero: únicamente logos originales (sin Spotify) */}
@@ -352,7 +354,7 @@ export default function HomePage() {
                 className="group border-r border-b border-tolex bg-ink-2/60 hover:bg-ink-2 p-6 flex flex-col justify-between gap-5 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-10 h-10 border border-tolex bg-ink inline-flex items-center justify-center text-accent group-hover:bg-accent group-hover:text-white group-hover:border-accent transition-colors">
+                  <div className="w-10 h-10 border border-tolex bg-ink inline-flex items-center justify-center text-accent group-hover:bg-accent group-hover:text-accent-contrast group-hover:border-accent transition-colors">
                     <StudioIcon name={gear.icon} className="w-5 h-5" />
                   </div>
                   <span className="font-mono-specs text-[0.62rem] text-ash border border-tolex px-2 py-0.5">

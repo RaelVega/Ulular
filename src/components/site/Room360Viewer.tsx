@@ -48,7 +48,7 @@ export function Room360Viewer({ className = "mt-8" }: { className?: string }) {
           href={YOUTUBE_360_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-3 px-6 py-3.5 bg-accent text-white border-2 border-accent font-label-caps text-xs tracking-[0.14em] uppercase font-bold shadow-[0_0_24px_var(--theme-accent-soft)] hover:brightness-110 transition-all shrink-0"
+          className="inline-flex items-center justify-center gap-3 px-6 py-3.5 bg-accent text-accent-contrast border-2 border-accent font-label-caps text-xs tracking-[0.14em] uppercase font-bold hover:bg-bone hover:text-ink hover:border-bone transition-all shrink-0"
         >
           <BrandIcon network="youtube" className="w-5 h-5" />
           <span>Ver recorrido 360° en YouTube ↗</span>

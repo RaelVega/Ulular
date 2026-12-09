@@ -1,3 +1,4 @@
+import { SAMPLE_EVENTS } from "./sample-events";
 export type DayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 
 export type OpenHoursMap = Record<DayKey, [string, string][]>;
@@ -160,45 +161,5 @@ export const EVENT_TAGS = [
   "Jam / Especial",
 ] as const;
 
-export const DEFAULT_EVENTS: UlularEvent[] = [
-  {
-    id: "evt-open-mic-nov",
-    title: "noche de open mic & pizza",
-    date: "2026-10-30",
-    time: "20:00",
-    venue: "Ulular Napule Pizza",
-    tag: "Open Mic",
-    description:
-      "Micrófono abierto para proyectos acústicos y bandas locales. Registro desde las 19:30 h.",
-  },
-  {
-    id: "evt-ruido-local-nov",
-    title: "sesión de ruido independiente",
-    date: "2026-11-07",
-    time: "20:30",
-    venue: "Ulular Sala / Napule Pizza",
-    tag: "Tocada",
-    description:
-      "Tres proyectos de shoegaze y post-punk queretano en vivo + pizza napolitana toda la noche.",
-  },
-  {
-    id: "evt-live-session-oct",
-    title: "ulular live session #14",
-    date: "2026-10-10",
-    time: "19:00",
-    venue: "Ulular Sala de Ensayo",
-    tag: "Live Session",
-    description:
-      "Grabación en vivo a puerta cerrada y convivencia posterior en la pizzería.",
-  },
-  {
-    id: "evt-noche-museos-sep",
-    title: "circuito noche de museos · acústico",
-    date: "2026-09-26",
-    time: "18:30",
-    venue: "Ulular Napule Pizza",
-    tag: "Noche de Museos",
-    description:
-      "Participación dentro del circuito cultural con bandas invitadas de la escena local.",
-  },
-];
+/** Cartelera por defecto (modo demo): eventos reales de ejemplo, ver `sample-events.ts`. */
+export const DEFAULT_EVENTS: UlularEvent[] = SAMPLE_EVENTS;

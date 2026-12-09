@@ -13,13 +13,29 @@ export type AccentTone =
   | "mono";
 
 const ACCENT_OPTIONS: { id: AccentTone; label: string; swatch: string }[] = [
-  { id: "blue", label: "Azul estudio", swatch: "#3B82F6" },
-  { id: "purple", label: "Morado escena", swatch: "#A855F7" },
-  { id: "amber", label: "Ámbar bulbo", swatch: "#F59E0B" },
-  { id: "crimson", label: "Rojo consola", swatch: "#EF4444" },
-  { id: "emerald", label: "Verde nivel", swatch: "#10B981" },
+  { id: "purple", label: "Morado", swatch: "#A855F7" },
+  { id: "crimson", label: "Rojo", swatch: "#EF4444" },
+  { id: "blue", label: "Azul", swatch: "#3B82F6" },
+  { id: "amber", label: "Ámbar", swatch: "#F59E0B" },
+  { id: "emerald", label: "Verde", swatch: "#10B981" },
   { id: "mono", label: "Monocromo", swatch: "#9A9A9A" },
 ];
+
+/** Acento por defecto de cada tema mientras el usuario no elija uno. */
+const DEFAULT_ACCENT: Record<ThemeMode, AccentTone> = {
+  dark: "purple",
+  light: "crimson",
+};
+
+const ACCENT_KEY = "ulular_accent_v1";
+
+/**
+ * En el sitio público la elección dura solo la visita (sessionStorage): cada
+ * vez que alguien entra, arranca en oscuro + morado. En el panel se recuerda.
+ */
+function themeStorage(isAdmin: boolean): Storage {
+  return isAdmin ? window.localStorage : window.sessionStorage;
+}
 
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
@@ -28,33 +44,37 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const defaultTheme: ThemeMode = isAdmin ? "light" : "dark";
 
   const [theme, setTheme] = useState<ThemeMode>(defaultTheme);
-  const [accent, setAccent] = useState<AccentTone>("blue");
+  // null = el usuario no ha elegido: se usa el acento por defecto del tema.
+  const [chosenAccent, setChosenAccent] = useState<AccentTone | null>(null);
+  const accent = chosenAccent ?? DEFAULT_ACCENT[theme];
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const syncFromStorage = () => {
-      const savedTheme = window.localStorage.getItem(
-        storageKey,
-      ) as ThemeMode | null;
+      const storage = themeStorage(isAdmin);
+      const savedTheme = storage.getItem(storageKey) as ThemeMode | null;
       const nextTheme: ThemeMode =
         savedTheme === "light" || savedTheme === "dark"
           ? savedTheme
           : defaultTheme;
 
-      const savedAccent = window.localStorage.getItem(
-        "ulular_accent_v1",
-      ) as AccentTone | null;
-      const nextAccent: AccentTone =
+      const savedAccent = storage.getItem(ACCENT_KEY) as AccentTone | null;
+      const nextAccent =
         savedAccent && ACCENT_OPTIONS.some((a) => a.id === savedAccent)
           ? savedAccent
-          : "blue";
+          : null;
 
       setTheme(nextTheme);
-      setAccent(nextAccent);
+      setChosenAccent(nextAccent);
       document.documentElement.setAttribute("data-theme", nextTheme);
-      document.documentElement.setAttribute("data-accent", nextAccent);
+      // Sin elección, no hay data-accent: el CSS aplica el acento del tema.
+      if (nextAccent) {
+        document.documentElement.setAttribute("data-accent", nextAccent);
+      } else {
+        document.documentElement.removeAttribute("data-accent");
+      }
     };
 
     syncFromStorage();
@@ -64,23 +84,23 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       window.removeEventListener("ulular-theme-updated", syncFromStorage);
       window.removeEventListener("storage", syncFromStorage);
     };
-  }, [storageKey, defaultTheme]);
+  }, [storageKey, defaultTheme, isAdmin]);
 
   const toggleTheme = () => {
     const next: ThemeMode = theme === "dark" ? "light" : "dark";
     setTheme(next);
     document.documentElement.setAttribute("data-theme", next);
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(storageKey, next);
+      themeStorage(isAdmin).setItem(storageKey, next);
       window.dispatchEvent(new Event("ulular-theme-updated"));
     }
   };
 
   const selectAccent = (nextAccent: AccentTone) => {
-    setAccent(nextAccent);
+    setChosenAccent(nextAccent);
     document.documentElement.setAttribute("data-accent", nextAccent);
     if (typeof window !== "undefined") {
-      window.localStorage.setItem("ulular_accent_v1", nextAccent);
+      themeStorage(isAdmin).setItem(ACCENT_KEY, nextAccent);
       window.dispatchEvent(new Event("ulular-theme-updated"));
     }
     setPaletteOpen(false);

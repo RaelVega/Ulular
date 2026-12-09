@@ -72,7 +72,7 @@ export function LiveSessionsGallery({
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent hover:text-white transition-colors"
+              className="inline-flex items-center gap-2.5 border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent hover:text-accent-contrast transition-colors"
             >
               <BrandIcon network="whatsapp" className="w-4 h-4" />
               <span>Cotizar Live Session / 360°</span>

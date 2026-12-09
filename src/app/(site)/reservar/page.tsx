@@ -419,7 +419,7 @@ export default function ReservarPage() {
               onClick={() => canJump && setStep(s)}
               className={`border-r border-t border-tolex px-4 py-3 text-left font-mono-specs text-xs uppercase tracking-[0.1em] transition-colors ${
                 isCurrent
-                  ? "bg-accent text-white font-semibold"
+                  ? "bg-accent text-accent-contrast font-semibold"
                   : canJump
                   ? "bg-ink-2 text-bone hover:border-accent cursor-pointer"
                   : "bg-ink text-smoke cursor-not-allowed"
@@ -473,7 +473,7 @@ export default function ReservarPage() {
                       onClick={() => handleSelectDate(d.dateStr)}
                       className={`border-r border-b border-tolex p-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                         active
-                          ? "bg-accent text-white"
+                          ? "bg-accent text-accent-contrast"
                           : d.isMonday
                           ? "bg-ink/60 text-ash hover:bg-ink"
                           : "bg-ink text-bone hover:border-accent"
@@ -481,7 +481,7 @@ export default function ReservarPage() {
                     >
                       <span
                         className={`font-mono-specs text-[10px] uppercase tracking-[0.14em] ${
-                          active ? "text-white" : "text-ash"
+                          active ? "text-accent-contrast" : "text-ash"
                         }`}
                       >
                         {d.weekdayShort}
@@ -492,7 +492,7 @@ export default function ReservarPage() {
                       <span
                         className={`font-mono-specs text-[10px] ${
                           active
-                            ? "text-white/90"
+                            ? "text-accent-contrast/90"
                             : d.isMonday
                             ? "text-accent"
                             : "text-smoke"
@@ -546,7 +546,7 @@ export default function ReservarPage() {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2.5 bg-accent px-5 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-white hover:opacity-90 transition-opacity"
+                      className="inline-flex items-center gap-2.5 bg-accent px-5 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-accent-contrast hover:opacity-90 transition-opacity"
                     >
                       <BrandIcon network="whatsapp" className="w-4 h-4" />
                       <span>Pedir horario de lunes por WhatsApp ↗</span>
@@ -568,7 +568,7 @@ export default function ReservarPage() {
                   </div>
 
                   <Button onClick={() => setStep(2)}>
-                    Elegir hora de inicio →
+                    Elegir hora de inicio
                   </Button>
                 </div>
               )}
@@ -634,7 +634,7 @@ export default function ReservarPage() {
                           !slot.available
                             ? "bg-ink/50 text-smoke cursor-not-allowed"
                             : isSelectedStart
-                            ? "bg-accent text-white cursor-pointer"
+                            ? "bg-accent text-accent-contrast cursor-pointer"
                             : isWithinRange
                             ? "bg-accent-soft border-accent text-bone cursor-pointer"
                             : "bg-ink text-bone hover:border-accent cursor-pointer"
@@ -648,7 +648,7 @@ export default function ReservarPage() {
                             !slot.available
                               ? "text-smoke"
                               : isSelectedStart
-                              ? "text-white"
+                              ? "text-accent-contrast"
                               : "text-accent"
                           }`}
                         >
@@ -690,7 +690,7 @@ export default function ReservarPage() {
                           onClick={() => setSelectedHours(h)}
                           className={`px-4 py-3 border font-mono-specs text-xs uppercase tracking-[0.1em] cursor-pointer transition-colors ${
                             active
-                              ? "border-accent bg-accent text-white font-semibold"
+                              ? "border-accent bg-accent text-accent-contrast font-semibold"
                               : "border-tolex bg-ink text-bone hover:border-accent"
                           }`}
                         >
@@ -712,7 +712,7 @@ export default function ReservarPage() {
                     </div>
 
                     <Button onClick={() => setStep(3)}>
-                      Continuar a tus datos →
+                      Continuar a tus datos
                     </Button>
                   </div>
                 </div>
@@ -916,7 +916,7 @@ export default function ReservarPage() {
                   })()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 bg-accent px-5 py-3.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-white hover:opacity-90 transition-opacity"
+                  className="inline-flex items-center gap-2.5 bg-accent px-5 py-3.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-accent-contrast hover:opacity-90 transition-opacity"
                 >
                   <BrandIcon network="whatsapp" className="w-4 h-4" />
                   <span>Enviar a Ulular por WhatsApp ↗</span>
