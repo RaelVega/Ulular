@@ -92,7 +92,7 @@ export function PizzaFlyer() {
             rel="noopener noreferrer"
             aria-label="Entrar al canal de difusión de WhatsApp"
             title="Entrar al canal de difusión de WhatsApp"
-            className="group inline-flex items-center gap-3 min-h-[48px] px-4 border border-bone hover:border-[#25D366] bg-ink text-bone transition-all"
+            className="ulular-btn--small group inline-flex items-center gap-3 min-h-[48px] px-4 border border-bone hover:border-[#25D366] bg-ink text-bone transition-all"
           >
             <BrandIcon
               network="whatsapp"

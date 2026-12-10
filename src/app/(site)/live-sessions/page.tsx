@@ -13,6 +13,10 @@ export const metadata: Metadata = {
   title: "Ulular Live Sessions y 360°",
   description:
     "Producimos sesiones en vivo para bandas en Querétaro: te entregamos la sesión editada o en formato Live Session 360° interactivo. Fotografía para bandas. Cotiza por WhatsApp.",
+  alternates: { canonical: "/live-sessions" },
+  openGraph: {
+    images: ["/opengraph-image"], url: "/live-sessions", title: "Ulular Live Sessions y 360° · Ulular Sala de Ensayo", description:
+    "Producimos sesiones en vivo para bandas en Querétaro: te entregamos la sesión editada o en formato Live Session 360° interactivo. Fotografía para bandas. Cotiza por WhatsApp." },
 };
 
 const QUOTE_URL = buildServiceInquiryWhatsAppUrl(
@@ -84,7 +88,7 @@ export default function LiveSessionsPage() {
                 rel="noopener noreferrer"
                 aria-label="Canal de YouTube de Ulular"
                 title="Ver en YouTube"
-                className="inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink-2 hover:border-accent hover:scale-110 transition-all"
+                className="ulular-btn-3d inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink-2 hover:border-accent"
               >
                 <BrandIcon network="youtube" className="w-5 h-5" />
               </a>
@@ -94,7 +98,7 @@ export default function LiveSessionsPage() {
                 rel="noopener noreferrer"
                 aria-label="Instagram de Ulular"
                 title="Ver en Instagram"
-                className="inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink-2 hover:border-accent hover:scale-110 transition-all"
+                className="ulular-btn-3d inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink-2 hover:border-accent"
               >
                 <BrandIcon network="instagram" className="w-5 h-5" />
               </a>
@@ -187,7 +191,12 @@ export default function LiveSessionsPage() {
               ¿solo fotos? también.
             </h2>
             <div className="flex flex-wrap items-center gap-3">
-              <Button href={PHOTO_URL} external variant="ghost">
+              <Button
+                href={PHOTO_URL}
+                external
+                variant="secondary"
+                icon={<BrandIcon network="whatsapp" className="w-4 h-4" />}
+              >
                 Agenda tu sesión de fotos
               </Button>
             </div>

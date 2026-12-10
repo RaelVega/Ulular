@@ -91,7 +91,7 @@ export function SocialsSection() {
             href="/admin/ajustes"
             aria-label="Editar redes en Ajustes"
             title="Editar redes en Ajustes"
-            className="inline-flex items-center justify-center w-10 h-10 border border-tolex text-ash hover:text-bone hover:border-accent transition-colors self-start sm:self-auto"
+            className="ulular-btn-3d inline-flex items-center justify-center w-10 h-10 border border-tolex text-ash hover:text-bone hover:border-accent self-start sm:self-auto"
           >
             <StudioIcon name="settings" className="w-4 h-4" />
           </Link>
@@ -144,7 +144,7 @@ export function SocialsSection() {
                 className="w-9 h-9 group-hover:scale-110 transition-transform duration-200"
               />
               <div className="min-w-0">
-                <p className="font-label-caps text-[0.68rem] text-[#25D366]">
+                <p className="font-label-caps text-[0.68rem] text-ash">
                   Canal de difusión
                 </p>
                 <p

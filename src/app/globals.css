@@ -18,6 +18,18 @@
   --theme-accent: #a855f7;
   --theme-accent-contrast: #ffffff;
   --theme-accent-soft: rgba(168, 85, 247, 0.16);
+  /* Dos tonos del acento (contraste AA): «fill» para rellenos con texto
+     blanco encima (más profundo) y «on-soft» para texto sobre el fondo
+     tenue del acento (más claro). El acento normal queda para texto y
+     bordes sobre negro. */
+  --theme-accent-fill: #9333ea;
+  --theme-accent-on-soft: #c084fc;
+
+  /* Colores con significado (estado OK / peligro). Cambian con el modo de visión. */
+  --theme-ok: #10b981;
+  --theme-danger: #ef4444;
+  --theme-danger-strong: #b91c1c;
+  --theme-danger-contrast: #ffffff;
 }
 
 [data-theme="light"] {
@@ -35,6 +47,13 @@
   --theme-accent: #b91c1c;
   --theme-accent-contrast: #ffffff;
   --theme-accent-soft: rgba(185, 28, 28, 0.1);
+  --theme-accent-fill: var(--theme-accent);
+  --theme-accent-on-soft: var(--theme-accent);
+
+  --theme-ok: #047857;
+  --theme-danger: #b91c1c;
+  --theme-danger-strong: #b91c1c;
+  --theme-danger-contrast: #ffffff;
 }
 
 /* Variantes de color de acento seleccionables en vivo */
@@ -93,6 +112,109 @@
   --theme-accent-soft: rgba(154, 154, 154, 0.12);
 }
 
+/* Tonos de relleno / texto sobre tenue por acento en modo oscuro. En claro
+   los acentos ya son oscuros y se usan tal cual. */
+html:not([data-theme="light"])[data-accent="blue"] {
+  --theme-accent-fill: #2563eb;
+  --theme-accent-on-soft: #60a5fa;
+}
+html:not([data-theme="light"])[data-accent="crimson"] {
+  --theme-accent-fill: #dc2626;
+  --theme-accent-on-soft: #f87171;
+}
+html:not([data-theme="light"])[data-accent="amber"],
+html:not([data-theme="light"])[data-accent="emerald"],
+html:not([data-theme="light"])[data-accent="mono"] {
+  --theme-accent-fill: var(--theme-accent);
+  --theme-accent-on-soft: var(--theme-accent);
+}
+
+/* ======================================================================
+   Modos de visión de color (botón «Visión» junto al acento, ThemeToggle).
+   Fijan acento y colores con significado con paletas seguras (Okabe-Ito)
+   y contraste AA. `html[...]` les da prioridad sobre data-accent.
+   - rg: protanopia, deuteranopia y sus formas leves (rojo-verde).
+     Pares azul / naranja: nunca rojo contra verde.
+   - by: tritanopia y tritanomalía (azul-amarillo). Pares rosa / turquesa.
+   - achro: acromatopsia y monocromacia: todo en grises, la diferencia la
+     dan el brillo, el texto y los íconos.
+   ====================================================================== */
+html[data-theme="dark"][data-vision="rg"] {
+  --theme-accent-fill: var(--theme-accent);
+  --theme-accent-on-soft: var(--theme-accent);
+  --theme-accent: #56b4e9;
+  --theme-accent-contrast: #0a0a0a;
+  --theme-accent-soft: rgba(86, 180, 233, 0.16);
+  --theme-ok: #56b4e9;
+  --theme-danger: #e69f00;
+  --theme-danger-strong: #a65200;
+  --theme-danger-contrast: #ffffff;
+}
+html[data-theme="light"][data-vision="rg"] {
+  --theme-accent-fill: var(--theme-accent);
+  --theme-accent-on-soft: var(--theme-accent);
+  --theme-accent: #0068a8;
+  --theme-accent-contrast: #ffffff;
+  --theme-accent-soft: rgba(0, 104, 168, 0.12);
+  --theme-ok: #0068a8;
+  --theme-danger: #a65200;
+  --theme-danger-strong: #a65200;
+  --theme-danger-contrast: #ffffff;
+}
+html[data-theme="dark"][data-vision="by"] {
+  --theme-accent-fill: var(--theme-accent);
+  --theme-accent-on-soft: var(--theme-accent);
+  --theme-accent: #ff6b9a;
+  --theme-accent-contrast: #0a0a0a;
+  --theme-accent-soft: rgba(255, 107, 154, 0.16);
+  --theme-ok: #2ec4b6;
+  --theme-danger: #ff5c5c;
+  --theme-danger-strong: #c62828;
+  --theme-danger-contrast: #ffffff;
+}
+html[data-theme="light"][data-vision="by"] {
+  --theme-accent-fill: var(--theme-accent);
+  --theme-accent-on-soft: var(--theme-accent);
+  --theme-accent: #c2185b;
+  --theme-accent-contrast: #ffffff;
+  --theme-accent-soft: rgba(194, 24, 91, 0.1);
+  --theme-ok: #00756a;
+  --theme-danger: #c62828;
+  --theme-danger-strong: #c62828;
+  --theme-danger-contrast: #ffffff;
+}
+html[data-vision="achro"][data-vision] {
+  --theme-accent-fill: var(--theme-bone);
+  --theme-accent-on-soft: var(--theme-bone);
+  --theme-accent: var(--theme-bone);
+  --theme-accent-contrast: var(--theme-ink);
+  --theme-accent-soft: rgba(154, 154, 154, 0.14);
+  --theme-ok: var(--theme-bone);
+  --theme-danger: var(--theme-bone);
+  --theme-danger-strong: var(--theme-bone);
+  --theme-danger-contrast: var(--theme-ink);
+}
+/* Si el acento es hueso (monocromo o «Sin color»), la sombra dura del
+   principal sería del mismo tono que el botón: se pasa a gris. */
+html[data-vision="achro"] .ulular-btn--primary,
+[data-accent="mono"] .ulular-btn--primary {
+  box-shadow: 5px 5px 0 0 var(--color-smoke);
+}
+@media (hover: hover) {
+  html[data-vision="achro"] .ulular-btn--primary:hover,
+  [data-accent="mono"] .ulular-btn--primary:hover {
+    box-shadow: 7px 7px 0 0 var(--color-smoke);
+  }
+}
+html[data-vision="achro"] .ulular-btn--primary:active,
+[data-accent="mono"] .ulular-btn--primary:active {
+  box-shadow: none;
+}
+/* Sin color, el peligro se distingue por la línea punteada además del texto. */
+html[data-vision="achro"] .border-danger {
+  border-style: dashed;
+}
+
 @theme inline {
   --color-ink: var(--theme-ink);
   --color-ink-2: var(--theme-ink-2);
@@ -105,6 +227,12 @@
   --color-accent: var(--theme-accent);
   --color-accent-soft: var(--theme-accent-soft);
   --color-accent-contrast: var(--theme-accent-contrast);
+  --color-accent-fill: var(--theme-accent-fill);
+  --color-accent-on-soft: var(--theme-accent-on-soft);
+  --color-ok: var(--theme-ok);
+  --color-danger: var(--theme-danger);
+  --color-danger-strong: var(--theme-danger-strong);
+  --color-danger-contrast: var(--theme-danger-contrast);
 
   --font-display: var(--font-montserrat), sans-serif;
   --font-label: var(--font-cinzel), serif;
@@ -496,4 +624,291 @@ body::after {
   .ulular-tagline-anim {
     letter-spacing: 0.14em !important;
   }
+}
+
+/* ======================================================================
+   TEMPORAL · Comparador de propuestas de botones (ver BtnProposal.tsx).
+   [data-btn="1"] = sistema actual (sin cambios).
+   Ganchos: .ulular-btn--primary / --secondary (componente Button y anclas),
+   .ulular-btn--small (acciones chicas: cerrar, cambiar día, nueva reserva…),
+   .ulular-chip (pestañas y filtros; activo = aria-selected / aria-pressed /
+   aria-current="step"), .ulular-btn-3d (íconos) y .ulular-link-arrow.
+   En la propuesta 2, «small» y «chip» ya eran así antes: no se tocan.
+   Estas reglas no están en una capa, así que ganan a las utilidades de
+   Tailwind sin !important. Borrar este bloque al elegir una propuesta.
+   ====================================================================== */
+
+/* ---------- Propuesta 2 · como estaban antes de unificar ---------- */
+[data-btn="2"] .ulular-btn--primary {
+  color: var(--color-white);
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 26px var(--theme-accent-soft),
+    0 0 12px var(--color-accent);
+  translate: none;
+}
+[data-btn="2"] .ulular-btn--primary:hover {
+  translate: none;
+  filter: brightness(1.1);
+  background-color: var(--color-accent-fill);
+  color: var(--color-white);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 36px var(--color-accent);
+}
+[data-btn="2"] .ulular-btn--primary:active {
+  translate: none;
+  box-shadow: 0 0 26px var(--theme-accent-soft);
+}
+/* LED que late a la izquierda del texto */
+[data-btn="2"] .ulular-btn--primary::before {
+  content: "";
+  order: -1;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: ulular-led-ping 1.6s ease-out infinite;
+}
+/* Destello que cruza el botón en hover */
+[data-btn="2"] .ulular-btn--primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.25),
+    transparent
+  );
+  translate: -100% 0;
+  transition: translate 700ms ease;
+}
+[data-btn="2"] .ulular-btn--primary:hover::after {
+  translate: 100% 0;
+}
+@keyframes ulular-led-ping {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+/* Secundario: el «ghost» de antes (contorno hueso, se invierte en hover) */
+[data-btn="2"] .ulular-btn--secondary {
+  background: transparent;
+  border: 1px solid var(--color-bone);
+  color: var(--color-bone);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.82rem;
+  letter-spacing: 0.15em;
+  min-height: 54px;
+  padding-inline: 1.75rem;
+}
+[data-btn="2"] .ulular-btn--secondary:hover {
+  background: var(--color-bone);
+  color: var(--color-ink);
+}
+/* Íconos: sin sombra, crecen en hover */
+[data-btn="2"] .ulular-btn-3d {
+  box-shadow: none;
+}
+[data-btn="2"] .ulular-btn-3d:hover,
+[data-btn="2"] .ulular-btn-3d:active {
+  translate: none;
+  box-shadow: none;
+  scale: 1.1;
+}
+/* «Cotizar este equipo»: la caja de antes */
+[data-btn="2"] .ulular-link-arrow {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  border: 1px solid var(--color-tolex);
+  background: var(--color-ink);
+  padding: 0.625rem 0.875rem;
+}
+[data-btn="2"] .ulular-link-arrow:hover {
+  border-color: var(--color-accent);
+}
+[data-btn="2"] .ulular-link-arrow > span {
+  text-decoration: none;
+}
+
+/* ---------- Propuesta 3 · diseño: alto contraste, un solo énfasis ----------
+   Principal sólido en hueso (blanco en oscuro, tinta en claro) con texto
+   ink: el máximo contraste posible en ambos temas. El acento queda solo
+   como señal pequeña (LED cuadrado) y para el foco de teclado. Secundario
+   de contorno, íconos planos. Sin sombras, sin brillo, sin movimiento extra:
+   la jerarquía la dan el contraste y el peso, no los efectos. */
+[data-btn="3"] .ulular-btn--primary {
+  background: var(--color-bone);
+  color: var(--color-ink);
+  border: 2px solid var(--color-bone);
+  box-shadow: none;
+  translate: none;
+}
+[data-btn="3"] .ulular-btn--primary::before {
+  content: "";
+  order: -1;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  background: var(--color-accent);
+}
+[data-btn="3"] .ulular-btn--primary:hover {
+  background: transparent;
+  color: var(--color-bone);
+  border-color: var(--color-bone);
+  box-shadow: none;
+  translate: none;
+}
+[data-btn="3"] .ulular-btn--primary:active {
+  translate: none;
+  box-shadow: none;
+  scale: 0.98;
+}
+[data-btn="3"] .ulular-btn--secondary {
+  background: transparent;
+  border: 1px solid var(--color-bone);
+  color: var(--color-bone);
+}
+[data-btn="3"] .ulular-btn--secondary:hover {
+  background: var(--color-bone);
+  color: var(--color-ink);
+}
+[data-btn="3"] .ulular-btn-3d {
+  box-shadow: none;
+}
+[data-btn="3"] .ulular-btn-3d:hover {
+  translate: none;
+  box-shadow: none;
+  border-color: var(--color-bone);
+}
+[data-btn="3"] .ulular-btn-3d:active {
+  translate: none;
+  box-shadow: none;
+  scale: 0.96;
+}
+[data-btn="3"] .ulular-btn--small {
+  background: transparent;
+  border-color: var(--color-tolex);
+  color: var(--color-bone);
+}
+[data-btn="3"] .ulular-btn--small:hover {
+  background: transparent;
+  border-color: var(--color-bone);
+  color: var(--color-bone);
+}
+[data-btn="3"] .ulular-chip[aria-selected="true"],
+[data-btn="3"] .ulular-chip[aria-pressed="true"],
+[data-btn="3"] .ulular-chip[aria-current="step"] {
+  background: var(--color-bone);
+  color: var(--color-ink);
+  border-color: var(--color-bone);
+}
+[data-btn="3"] .ulular-btn--small:focus-visible,
+[data-btn="3"] .ulular-chip:focus-visible,
+[data-btn="3"] .ulular-btn:focus-visible,
+[data-btn="3"] .ulular-btn--secondary:focus-visible,
+[data-btn="3"] .ulular-btn-3d:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Propuesta 4 · consola: el acento como indicador de canal ----------
+   Inspirada en una mezcladora: cada control es un bloque plano y el acento
+   aparece como la barra que indica «canal activo». El principal es un bloque
+   de acento con la flecha en su propio compartimento (como un módulo de rack)
+   que se invierte en hover; al presionarlo se hunde. El secundario es un
+   bloque neutro con una barra de acento a la izquierda que crece en hover.
+   Íconos, botones chicos y pestañas activas usan la misma barra abajo.
+   Sin sombras proyectadas ni brillo: solo bloques, líneas y una barra. */
+[data-btn="4"] .ulular-btn--primary {
+  background: var(--color-accent-fill);
+  color: var(--color-accent-contrast);
+  border: 0;
+  box-shadow: inset 0 -4px 0 0 rgb(0 0 0 / 0.3);
+  translate: none;
+  gap: 1rem;
+  padding-right: 0;
+  scale: none;
+}
+[data-btn="4"] .ulular-btn--primary:hover {
+  translate: none;
+  box-shadow: inset 0 -4px 0 0 rgb(0 0 0 / 0.3);
+}
+[data-btn="4"] .ulular-btn--primary:active {
+  translate: none;
+  box-shadow: inset 0 3px 0 0 rgb(0 0 0 / 0.3);
+}
+[data-btn="4"] .ulular-btn--primary .ulular-btn__arrow {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding-inline: 1.1rem;
+  border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  translate: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+[data-btn="4"] .ulular-btn--primary:hover .ulular-btn__arrow {
+  translate: none;
+  background: var(--color-ink);
+  color: var(--color-accent);
+}
+[data-btn="4"] .ulular-btn--secondary {
+  background: var(--color-ink-2);
+  border: 1px solid var(--color-tolex);
+  color: var(--color-bone);
+  box-shadow: inset 3px 0 0 0 var(--color-accent);
+  padding-left: 1.25rem;
+  transition:
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+[data-btn="4"] .ulular-btn--secondary:hover {
+  background: var(--color-ink-2);
+  color: var(--color-bone);
+  border-color: var(--color-bone);
+  box-shadow: inset 7px 0 0 0 var(--color-accent);
+}
+[data-btn="4"] .ulular-btn-3d,
+[data-btn="4"] .ulular-btn--small {
+  box-shadow: none;
+  transition:
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+[data-btn="4"] .ulular-btn-3d:hover,
+[data-btn="4"] .ulular-btn--small:hover {
+  translate: none;
+  border-color: var(--color-tolex);
+  box-shadow: inset 0 -3px 0 0 var(--color-accent);
+}
+[data-btn="4"] .ulular-btn-3d:active,
+[data-btn="4"] .ulular-btn--small:active {
+  translate: none;
+  box-shadow: inset 0 -1px 0 0 var(--color-accent);
+}
+[data-btn="4"] .ulular-chip[aria-selected="true"],
+[data-btn="4"] .ulular-chip[aria-pressed="true"],
+[data-btn="4"] .ulular-chip[aria-current="step"] {
+  background: var(--color-ink-3);
+  color: var(--color-bone);
+  border-color: var(--color-tolex);
+  box-shadow: inset 0 -3px 0 0 var(--color-accent);
+}
+[data-btn="4"] .ulular-btn:focus-visible,
+[data-btn="4"] .ulular-btn--secondary:focus-visible,
+[data-btn="4"] .ulular-btn--small:focus-visible,
+[data-btn="4"] .ulular-chip:focus-visible,
+[data-btn="4"] .ulular-btn-3d:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
 }

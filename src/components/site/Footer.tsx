@@ -71,7 +71,7 @@ export function Footer() {
                 href="/admin"
                 aria-label="Panel de administración"
                 title="Panel de administración"
-                className="inline-flex items-center justify-center w-9 h-9 border border-tolex bg-ink-2 text-ash hover:text-bone hover:border-accent transition-colors"
+                className="ulular-btn-3d inline-flex items-center justify-center w-9 h-9 border border-tolex bg-ink-2 text-ash hover:text-bone hover:border-accent transition-colors"
               >
                 <StudioIcon name="settings" className="w-4 h-4" />
               </Link>
@@ -117,7 +117,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   aria-label={item.label}
                   title={item.label}
-                  className="inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 hover:border-accent hover:scale-110 transition-all"
+                  className="ulular-btn-3d inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 hover:border-accent"
                 >
                   <BrandIcon network={item.network} className="w-5 h-5" />
                 </a>
@@ -146,7 +146,7 @@ export function Footer() {
         </div>
 
         {/* Barra de Copyright */}
-        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono-specs text-xs text-smoke">
+        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono-specs text-xs text-ash">
           <p>
             © {currentYear} Ulular Sala de Ensayo · Todos los derechos
             reservados.

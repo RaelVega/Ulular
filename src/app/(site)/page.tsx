@@ -8,6 +8,7 @@ import { Marquee } from "@/components/site/Marquee";
 import { ScheduleEq } from "@/components/site/ScheduleEq";
 import { PizzaFlyer } from "@/components/site/PizzaFlyer";
 import { EventsSection } from "@/components/site/EventsSection";
+import { fetchPublicEventsServer } from "@/lib/data/events-server";
 import { SocialsSection } from "@/components/site/SocialsSection";
 import { BacklineCatalog } from "@/components/site/BacklineCatalog";
 import { LiveSessionsGallery } from "@/components/site/LiveSessionsGallery";
@@ -26,6 +27,11 @@ import {
   buildSpecialScheduleWhatsAppUrl,
   buildTransportQuoteWhatsAppUrl,
 } from "@/lib/whatsapp";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const ROOM_GEAR: {
   icon: StudioIconName;
@@ -252,7 +258,10 @@ const SERVICE_MODULES: {
   },
 ];
 
-export default function HomePage() {
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const events = await fetchPublicEventsServer();
   return (
     <>
       {/* HERO RESPONSIVE: Centrado en celular/iPad (<1024px) · Dividido en desktop (>=1024px) */}
@@ -316,7 +325,7 @@ export default function HomePage() {
                   rel="noopener noreferrer"
                   aria-label={item.label}
                   title={item.label}
-                  className="inline-flex items-center justify-center w-10 h-10 border border-tolex bg-ink-2/90 hover:border-accent hover:scale-110 transition-all duration-150"
+                  className="ulular-btn-3d inline-flex items-center justify-center w-10 h-10 border border-tolex bg-ink-2/90 hover:border-accent"
                 >
                   <BrandIcon network={item.network} className="w-5 h-5" />
                 </a>
@@ -336,7 +345,7 @@ export default function HomePage() {
       >
         <div className="max-w-7xl mx-auto">
           {/* Recorrido Virtual Interactivo 360° de la Sala de Ensayo */}
-          <Room360Viewer className="" />
+          <Room360Viewer className="" headingLevel={2} />
 
           <h2 className="mt-16 mb-10 font-display-title text-[clamp(2.5rem,6.5vw,4.5rem)] text-bone">
             equipamiento.
@@ -350,7 +359,7 @@ export default function HomePage() {
                 className="group border-r border-b border-tolex bg-ink-2/60 hover:bg-ink-2 p-6 flex flex-col justify-between gap-5 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-10 h-10 border border-tolex bg-ink inline-flex items-center justify-center text-accent group-hover:bg-accent group-hover:text-accent-contrast group-hover:border-accent transition-colors">
+                  <div className="w-10 h-10 border border-tolex bg-ink inline-flex items-center justify-center text-accent group-hover:bg-accent-fill group-hover:text-accent-contrast group-hover:border-accent transition-colors">
                     <StudioIcon name={gear.icon} className="w-5 h-5" />
                   </div>
                   <span className="font-mono-specs text-[0.62rem] text-ash border border-tolex px-2 py-0.5">
@@ -443,7 +452,7 @@ export default function HomePage() {
                     <div className="w-12 h-12 border border-tolex bg-ink inline-flex items-center justify-center text-accent group-hover:border-accent transition-colors">
                       <StudioIcon name={srv.icon} className="w-6 h-6" />
                     </div>
-                    <span className="border border-accent text-accent bg-accent-soft px-2.5 py-1 font-mono-specs text-[0.65rem] uppercase">
+                    <span className="border border-accent text-accent-on-soft bg-accent-soft px-2.5 py-1 font-mono-specs text-[0.65rem] uppercase">
                       {srv.badge}
                     </span>
                   </div>
@@ -461,14 +470,11 @@ export default function HomePage() {
 
                 <div className="pt-5 border-t border-tolex flex flex-wrap items-center justify-between gap-3">
                   {srv.primaryHref && srv.primaryLabel ? (
-                    <Button
-                      href={srv.primaryHref}
-                      className="min-h-[44px] px-5 text-xs"
-                    >
+                    <Button href={srv.primaryHref} variant="secondary">
                       {srv.primaryLabel}
                     </Button>
                   ) : (
-                    <span className="font-mono-specs text-xs text-smoke uppercase">
+                    <span className="font-mono-specs text-xs text-ash uppercase">
                       Ve nuestro book en redes
                     </span>
                   )}
@@ -482,7 +488,7 @@ export default function HomePage() {
                         rel="noopener noreferrer"
                         aria-label={link.label}
                         title={link.label}
-                        className="inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink hover:border-accent hover:scale-110 transition-all"
+                        className="ulular-btn-3d inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink hover:border-accent"
                       >
                         <BrandIcon network={link.network} className="w-5 h-5" />
                       </a>
@@ -533,7 +539,7 @@ export default function HomePage() {
                 rel="noopener noreferrer"
                 aria-label="Mandar mensaje por WhatsApp para horario especial"
                 title="Mandar mensaje por WhatsApp"
-                className="inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink-2 hover:border-[#25D366] hover:scale-110 transition-all shrink-0"
+                className="ulular-btn-3d inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink-2 hover:border-[#25D366] shrink-0"
               >
                 <BrandIcon network="whatsapp" className="w-6 h-6" />
               </a>
@@ -580,7 +586,7 @@ export default function HomePage() {
         className="relative overflow-hidden border-t border-tolex px-5 sm:px-8 lg:px-16 py-20 sm:py-28"
       >
         <div className="max-w-7xl mx-auto">
-          <EventsSection />
+          <EventsSection initialEvents={events} />
         </div>
       </section>
 
@@ -625,7 +631,7 @@ export default function HomePage() {
                 rel="noopener noreferrer"
                 aria-label="Abrir ubicación en Google Maps"
                 title="Abrir en Google Maps"
-                className="inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink hover:border-accent hover:scale-110 transition-all"
+                className="ulular-btn-3d inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink hover:border-accent"
               >
                 <BrandIcon network="maps" className="w-6 h-6" />
               </a>
@@ -635,7 +641,7 @@ export default function HomePage() {
                 rel="noopener noreferrer"
                 aria-label={`Mandar WhatsApp a ${WHATSAPP_DISPLAY}`}
                 title={`WhatsApp · ${WHATSAPP_DISPLAY}`}
-                className="inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink hover:border-[#25D366] hover:scale-110 transition-all"
+                className="ulular-btn-3d inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink hover:border-[#25D366]"
               >
                 <BrandIcon network="whatsapp" className="w-6 h-6" />
               </a>

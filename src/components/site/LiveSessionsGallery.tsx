@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandIcon } from "@/components/ui/BrandIcon";
+import { Button } from "@/components/ui/Button";
 import { SOCIAL_LINKS } from "@/lib/constants";
 import { buildServiceInquiryWhatsAppUrl } from "@/lib/whatsapp";
 
@@ -66,24 +67,22 @@ export function LiveSessionsGallery({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <a
+            <Button
               href={buildServiceInquiryWhatsAppUrl(
                 "Ulular Live Sessions (tradicional o 360°)",
               )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent hover:text-accent-contrast transition-colors"
+              variant="secondary"
+              icon={<BrandIcon network="whatsapp" className="w-4 h-4" />}
             >
-              <BrandIcon network="whatsapp" className="w-4 h-4" />
-              <span>Cotizar Live Session / 360°</span>
-            </a>
+              Cotizar Live Session / 360°
+            </Button>
             <a
               href={SOCIAL_LINKS.youtube}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Canal de YouTube de Ulular"
               title="Ver más en YouTube"
-              className="inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 hover:border-accent hover:scale-105 transition-all"
+              className="ulular-btn-3d inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 hover:border-accent"
             >
               <BrandIcon network="youtube" className="w-5 h-5" />
             </a>

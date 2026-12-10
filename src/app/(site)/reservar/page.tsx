@@ -1,5 +1,6 @@
 "use client";
 
+import { TurnstileWidget, TURNSTILE_SITE_KEY } from "@/components/site/TurnstileWidget";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { OccupancyWeek } from "@/components/site/OccupancyWeek";
@@ -8,6 +9,9 @@ import { Button } from "@/components/ui/Button";
 import { Orbits } from "@/components/ui/Orbits";
 import { BOOKING_RULES, WHATSAPP_CHANNEL_URL } from "@/lib/constants";
 import {
+  BAND_NAME_MAX,
+  CONTACT_NAME_MAX,
+  NOTES_MAX,
   bookingFormSchema,
   buildBookingIcsContent,
   calculateBookingTotal,
@@ -140,6 +144,8 @@ export default function ReservarPage() {
   const [weekBlocked, setWeekBlocked] = useState<Interval[]>([]);
   const [weekLoading, setWeekLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   // Precio, apartado y horario salen de Ajustes (BD con Supabase).
   const [opSettings, setOpSettings] =
     useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
@@ -332,6 +338,11 @@ export default function ReservarPage() {
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setFormError("Espera a que termine la verificación anti-robots y vuelve a intentarlo.");
+      return;
+    }
+
     setSubmitting(true);
     const result = await submitPublicBooking(
       {
@@ -343,10 +354,13 @@ export default function ReservarPage() {
         hours: parsed.data.hours,
         notes: parsed.data.notes,
         acceptRules: true,
+        turnstileToken,
       },
       pricePerHour,
     );
     setSubmitting(false);
+    // El token es de un solo uso: pedir otro por si hay que reintentar.
+    if (TURNSTILE_SITE_KEY) setTurnstileReset((k) => k + 1);
 
     if (!result.ok) {
       setFormError(result.error);
@@ -417,9 +431,10 @@ export default function ReservarPage() {
               type="button"
               disabled={!canJump}
               onClick={() => canJump && setStep(s)}
-              className={`border-r border-t border-tolex px-4 py-3 text-left font-mono-specs text-xs uppercase tracking-[0.1em] transition-colors ${
+              aria-current={isCurrent ? "step" : undefined}
+              className={`ulular-chip border-r border-t border-tolex px-4 py-3 text-left font-mono-specs text-xs uppercase tracking-[0.1em] transition-colors ${
                 isCurrent
-                  ? "bg-accent text-accent-contrast font-semibold"
+                  ? "bg-accent-fill text-accent-contrast font-semibold"
                   : canJump
                   ? "bg-ink-2 text-bone hover:border-accent cursor-pointer"
                   : "bg-ink text-smoke cursor-not-allowed"
@@ -473,7 +488,7 @@ export default function ReservarPage() {
                       onClick={() => handleSelectDate(d.dateStr)}
                       className={`border-r border-b border-tolex p-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                         active
-                          ? "bg-accent text-accent-contrast"
+                          ? "bg-accent-fill text-accent-contrast"
                           : d.isMonday
                           ? "bg-ink/60 text-ash hover:bg-ink"
                           : "bg-ink text-bone hover:border-accent"
@@ -492,10 +507,10 @@ export default function ReservarPage() {
                       <span
                         className={`font-mono-specs text-[10px] ${
                           active
-                            ? "text-accent-contrast/90"
+                            ? "text-accent-contrast"
                             : d.isMonday
                             ? "text-accent"
-                            : "text-smoke"
+                            : "text-ash"
                         }`}
                       >
                         {d.isMonday ? "ANTICIPADA" : d.monthShort}
@@ -546,10 +561,10 @@ export default function ReservarPage() {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2.5 bg-accent px-5 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-accent-contrast hover:opacity-90 transition-opacity"
+                      className="ulular-btn--secondary inline-flex items-center gap-2.5 min-h-[48px] border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent-fill hover:text-accent-contrast transition-colors"
                     >
                       <BrandIcon network="whatsapp" className="w-4 h-4" />
-                      <span>Pedir horario de lunes por WhatsApp ↗</span>
+                      <span>Pedir horario de lunes por WhatsApp</span>
                     </a>
                   </div>
                 </div>
@@ -590,7 +605,7 @@ export default function ReservarPage() {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:text-bone hover:border-accent cursor-pointer"
+                  className="ulular-btn--small border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:text-bone hover:border-accent cursor-pointer"
                 >
                   ← Cambiar día
                 </button>
@@ -634,7 +649,7 @@ export default function ReservarPage() {
                           !slot.available
                             ? "bg-ink/50 text-smoke cursor-not-allowed"
                             : isSelectedStart
-                            ? "bg-accent text-accent-contrast cursor-pointer"
+                            ? "bg-accent-fill text-accent-contrast cursor-pointer"
                             : isWithinRange
                             ? "bg-accent-soft border-accent text-bone cursor-pointer"
                             : "bg-ink text-bone hover:border-accent cursor-pointer"
@@ -688,9 +703,10 @@ export default function ReservarPage() {
                           key={h}
                           type="button"
                           onClick={() => setSelectedHours(h)}
-                          className={`px-4 py-3 border font-mono-specs text-xs uppercase tracking-[0.1em] cursor-pointer transition-colors ${
+                          aria-pressed={active}
+                          className={`ulular-chip px-4 py-3 border font-mono-specs text-xs uppercase tracking-[0.1em] cursor-pointer transition-colors ${
                             active
-                              ? "border-accent bg-accent text-accent-contrast font-semibold"
+                              ? "border-accent bg-accent-fill text-accent-contrast font-semibold"
                               : "border-tolex bg-ink text-bone hover:border-accent"
                           }`}
                         >
@@ -738,7 +754,7 @@ export default function ReservarPage() {
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:text-bone hover:border-accent cursor-pointer"
+                  className="ulular-btn--small border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:text-bone hover:border-accent cursor-pointer"
                 >
                   ← Cambiar hora
                 </button>
@@ -759,6 +775,7 @@ export default function ReservarPage() {
                     type="text"
                     required
                     value={bandName}
+                    maxLength={BAND_NAME_MAX}
                     onChange={(e) => setBandName(e.target.value)}
                     placeholder="Ej. Los Ecos / Proyecto Solista"
                     className="min-h-[44px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-sm focus:border-accent"
@@ -772,6 +789,7 @@ export default function ReservarPage() {
                   <input
                     type="text"
                     value={contactName}
+                    maxLength={CONTACT_NAME_MAX}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="Nombre de quien aparta"
                     className="min-h-[44px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-sm focus:border-accent"
@@ -788,6 +806,7 @@ export default function ReservarPage() {
                     type="tel"
                     required
                     value={phone}
+                    maxLength={25}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="442 000 0000"
                     className="min-h-[44px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-sm focus:border-accent"
@@ -801,6 +820,7 @@ export default function ReservarPage() {
                   <input
                     type="text"
                     value={notes}
+                    maxLength={NOTES_MAX}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Ej. Renta de guitarra, bajo o platillos"
                     className="min-h-[44px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-sm focus:border-accent"
@@ -838,6 +858,8 @@ export default function ReservarPage() {
                 </label>
               </div>
 
+              <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
+
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                 <p className="font-mono-specs text-xs text-ash">
                   Tu horario quedará apartado por {opSettings.pendingTtlHours} h
@@ -868,7 +890,7 @@ export default function ReservarPage() {
                     triggerKey={confirmKey}
                   />
                   <div>
-                    <span className="inline-block border border-accent bg-accent-soft px-2.5 py-0.5 font-mono-specs text-[10px] uppercase tracking-[0.14em] text-accent">
+                    <span className="inline-block border border-accent bg-accent-soft px-2.5 py-0.5 font-mono-specs text-[10px] uppercase tracking-[0.14em] text-accent-on-soft">
                       Apartado temporal · Pendiente de confirmación
                     </span>
                     <h2 className="font-display-title text-3xl sm:text-4xl text-bone mt-1.5">
@@ -886,7 +908,7 @@ export default function ReservarPage() {
                 <button
                   type="button"
                   onClick={() => setConfirmKey((k) => k + 1)}
-                  className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:text-bone hover:border-accent cursor-pointer self-start sm:self-auto"
+                  className="ulular-btn--small border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:text-bone hover:border-accent cursor-pointer self-start sm:self-auto"
                 >
                   Repetir animación
                 </button>
@@ -899,7 +921,7 @@ export default function ReservarPage() {
 
               {/* Acciones principales: WhatsApp + Página de estado + .ics */}
               <div className="flex flex-wrap items-center gap-3">
-                <a
+                <Button
                   href={(() => {
                     // Datos tomados de la reserva creada: si la banda vuelve al
                     // paso 1 y cambia de día, el mensaje no debe cambiar.
@@ -914,17 +936,14 @@ export default function ReservarPage() {
                       code: createdBooking.code,
                     });
                   })()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 bg-accent px-5 py-3.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-accent-contrast hover:opacity-90 transition-opacity"
+                  icon={<BrandIcon network="whatsapp" className="w-5 h-5" />}
                 >
-                  <BrandIcon network="whatsapp" className="w-4 h-4" />
-                  <span>Enviar a Ulular por WhatsApp ↗</span>
-                </a>
+                  Enviar a Ulular por WhatsApp
+                </Button>
 
                 <Link
                   href={`/reserva/${createdBooking.code}`}
-                  className="inline-flex items-center gap-2 border border-tolex bg-ink px-4 py-3.5 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:border-accent hover:text-accent transition-colors"
+                  className="ulular-btn--secondary inline-flex items-center gap-2.5 min-h-[48px] border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent-fill hover:text-accent-contrast transition-colors"
                 >
                   <span>Ver página de estado (/reserva/{createdBooking.code})</span>
                 </Link>
@@ -932,7 +951,7 @@ export default function ReservarPage() {
                 <button
                   type="button"
                   onClick={() => handleDownloadIcs(createdBooking)}
-                  className="inline-flex items-center gap-2 border border-tolex bg-ink px-4 py-3.5 font-mono-specs text-xs uppercase tracking-[0.12em] text-ash hover:border-accent hover:text-bone cursor-pointer transition-colors"
+                  className="ulular-btn--secondary inline-flex items-center gap-2.5 min-h-[48px] border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent-fill hover:text-accent-contrast transition-colors cursor-pointer"
                 >
                   <span>Descargar calendario (.ics)</span>
                 </button>
@@ -1037,7 +1056,7 @@ export default function ReservarPage() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Preguntar por horario especial en WhatsApp"
-              className="inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink hover:border-[#25D366] shrink-0 transition-colors"
+              className="ulular-btn-3d inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink hover:border-[#25D366] shrink-0"
             >
               <BrandIcon network="whatsapp" className="w-5 h-5" />
             </a>

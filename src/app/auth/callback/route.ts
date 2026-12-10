@@ -7,6 +7,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  */
 /** Origen público real (detrás de Vercel o con `next dev -H 0.0.0.0`). */
 function publicOrigin(request: Request, url: URL): string {
+  // En producción, el origen es fijo: no se confía en cabeceras de host.
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl && process.env.NODE_ENV === "production") {
+    return new URL(siteUrl).origin;
+  }
   const host =
     request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   if (!host) return url.origin;
@@ -20,7 +25,9 @@ export async function GET(request: Request) {
   const origin = publicOrigin(request, url);
   const code = url.searchParams.get("code");
   const nextParam = url.searchParams.get("next") ?? "/admin";
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/admin";
+  // Solo rutas internas: empieza con «/», sin «//» ni «/\\» (que el navegador
+  // trata como otro dominio) y con caracteres de ruta normales.
+  const next = /^\/(?![\/\\])[\w\-\/?=&.%]*$/.test(nextParam) ? nextParam : "/admin";
 
   if (code) {
     try {

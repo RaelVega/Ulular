@@ -35,13 +35,13 @@ const STATUS_META: Record<
     label: "PENDIENTE DE CONFIRMACIÓN",
     description:
       "Tu horario está apartado temporalmente por 24 horas. Si aún no nos mandas el mensaje de WhatsApp, envíalo abajo para confirmar tu sesión.",
-    badgeClass: "border-accent bg-accent-soft text-accent",
+    badgeClass: "border-accent bg-accent-soft text-accent-on-soft",
   },
   confirmed: {
     label: "CONFIRMADA ✅",
     description:
       "Tu ensayo está confirmado. Recuerda llegar puntual (15 min de tolerancia) y realizar el pago antes de entrar a la sala.",
-    badgeClass: "border-[#10B981] bg-[#10B981]/15 text-[#10B981]",
+    badgeClass: "border-ok bg-ok/15 text-ok",
   },
   cancelled: {
     label: "CANCELADA A TIEMPO",
@@ -53,18 +53,18 @@ const STATUS_META: Record<
     label: "CANCELACIÓN TARDÍA (< 24 H)",
     description:
       "Esta reserva fue cancelada con menos de 24 horas de anticipación.",
-    badgeClass: "border-[#EF4444] bg-[#EF4444]/15 text-[#EF4444]",
+    badgeClass: "border-danger bg-danger/15 text-danger",
   },
   expired: {
     label: "EXPIRADA (24 H SIN CONFIRMAR)",
     description:
       "Pasaron más de 24 horas sin confirmación y el horario se liberó automáticamente.",
-    badgeClass: "border-tolex bg-ink text-smoke",
+    badgeClass: "border-tolex bg-ink text-ash",
   },
   no_show: {
     label: "NO ASISTIÓ (NO-SHOW)",
     description: "Registro marcado como inasistencia.",
-    badgeClass: "border-[#EF4444] bg-[#EF4444]/15 text-[#EF4444]",
+    badgeClass: "border-danger bg-danger/15 text-danger",
   },
   completed: {
     label: "SESIÓN COMPLETADA",
@@ -141,7 +141,7 @@ export default function ReservaStatusPage() {
             Consulta de estado · {codeParam}
           </p>
           <p className="text-sm text-bone max-w-xl">{loadError}</p>
-          <Button href={`/reserva/${encodeURIComponent(codeParam)}`} variant="ghost" withLed={false}>
+          <Button href={`/reserva/${encodeURIComponent(codeParam)}`} variant="secondary">
             Reintentar
           </Button>
         </div>
@@ -171,7 +171,7 @@ export default function ReservaStatusPage() {
           </p>
           <div className="pt-2 flex flex-wrap gap-3">
             <Button href="/reservar">Reservar ensayo</Button>
-            <Button href="/" variant="ghost" withLed={false}>
+            <Button href="/" variant="secondary">
               Volver al inicio
             </Button>
           </div>
@@ -248,7 +248,7 @@ export default function ReservaStatusPage() {
 
           <Link
             href="/reservar"
-            className="border border-tolex bg-ink px-3.5 py-2 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:border-accent self-start sm:self-auto"
+            className="ulular-btn--small border border-tolex bg-ink px-3.5 py-2 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:border-accent self-start sm:self-auto"
           >
             + Nueva reserva
           </Link>
@@ -303,7 +303,7 @@ export default function ReservaStatusPage() {
         {/* Acciones de la banda */}
         <div className="flex flex-wrap items-center gap-3">
           {isActive && (
-            <a
+            <Button
               href={buildBandToStudioBookingUrl({
                 bandName: booking.band_name,
                 dateLabel: dateHuman,
@@ -313,19 +313,16 @@ export default function ReservaStatusPage() {
                 total: booking.total,
                 code: booking.code,
               })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 bg-accent px-5 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-accent-contrast hover:opacity-90 transition-opacity"
+              icon={<BrandIcon network="whatsapp" className="w-5 h-5" />}
             >
-              <BrandIcon network="whatsapp" className="w-4 h-4" />
-              <span>Enviar / confirmar por WhatsApp ↗</span>
-            </a>
+              Enviar / confirmar por WhatsApp
+            </Button>
           )}
 
           <button
             type="button"
             onClick={handleDownloadIcs}
-            className="inline-flex items-center gap-2 border border-tolex bg-ink px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:border-accent cursor-pointer transition-colors"
+            className="ulular-btn--secondary inline-flex items-center gap-2.5 min-h-[48px] border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent-fill hover:text-accent-contrast transition-colors cursor-pointer"
           >
             <span>Agregar a mi calendario (.ics)</span>
           </button>
@@ -334,7 +331,7 @@ export default function ReservaStatusPage() {
             href={SOCIAL_LINKS.maps}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-tolex bg-ink px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-ash hover:border-accent hover:text-bone transition-colors"
+            className="ulular-btn--secondary inline-flex items-center gap-2.5 min-h-[48px] border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent-fill hover:text-accent-contrast transition-colors"
           >
             <BrandIcon network="maps" className="w-4 h-4" />
             <span>Cómo llegar ({ADDRESS.street})</span>
@@ -344,7 +341,7 @@ export default function ReservaStatusPage() {
             <button
               type="button"
               onClick={() => setConfirmCancelOpen(true)}
-              className="inline-flex items-center gap-2 border border-tolex bg-ink px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-ash hover:border-[#EF4444] hover:text-[#EF4444] cursor-pointer transition-colors ml-auto"
+              className="inline-flex items-center gap-2 border border-tolex bg-ink px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-ash hover:border-danger hover:text-danger cursor-pointer transition-colors ml-auto"
             >
               <span>Cancelar reserva</span>
             </button>
@@ -353,8 +350,8 @@ export default function ReservaStatusPage() {
 
         {/* Confirmación de cancelación */}
         {isActive && confirmCancelOpen && (
-          <div className="border border-[#EF4444] bg-ink p-5 space-y-4">
-            <p className="font-mono-specs text-xs uppercase tracking-[0.14em] text-[#EF4444]">
+          <div className="border border-danger bg-ink p-5 space-y-4">
+            <p className="font-mono-specs text-xs uppercase tracking-[0.14em] text-danger">
               {wouldBeLateCancel
                 ? "Aviso: Faltan menos de 24 horas para tu ensayo (Cancelación tardía)"
                 : "Confirmar cancelación de ensayo"}
@@ -394,14 +391,14 @@ export default function ReservaStatusPage() {
                 type="button"
                 disabled={cancelling || phoneLast4.length !== 4}
                 onClick={handleConfirmCancel}
-                className="bg-[#B91C1C] px-4 py-2.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.12em] text-[#ffffff] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-danger-strong px-4 py-2.5 font-mono-specs text-xs font-semibold uppercase tracking-[0.12em] text-danger-contrast cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {cancelling ? "Cancelando..." : "Sí, cancelar ensayo"}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmCancelOpen(false)}
-                className="border border-tolex bg-ink-2 px-4 py-2.5 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone cursor-pointer"
+                className="ulular-btn--small border border-tolex bg-ink-2 px-4 py-2.5 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone cursor-pointer"
               >
                 Conservar mi reserva
               </button>

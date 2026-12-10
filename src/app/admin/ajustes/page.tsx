@@ -350,7 +350,7 @@ export default function AdminAjustesPage() {
                     googleCalendarId: e.target.value,
                   })
                 }
-                placeholder="raelvega33@gmail.com"
+                placeholder="calendario@ejemplo.com"
                 className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </label>

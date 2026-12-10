@@ -347,15 +347,28 @@ export function evaluateCancellationStatus(
   return diffHours >= cancelNoticeHours ? "cancelled" : "late_cancel";
 }
 
+export const BAND_NAME_MAX = 80;
+export const CONTACT_NAME_MAX = 80;
+export const NOTES_MAX = 300;
+
+/** Mensaje en español cuando falta el campo o llega con otro tipo. */
+const req = (message: string) => ({ required_error: message, invalid_type_error: message });
+
 export const bookingFormSchema = z.object({
   bandName: z
-    .string()
+    .string(req("Escribe el nombre de tu banda o proyecto."))
     .trim()
-    .min(2, "Escribe el nombre de tu banda o proyecto."),
-  contactName: z.string().trim().optional(),
+    .min(2, "Escribe el nombre de tu banda o proyecto.")
+    .max(BAND_NAME_MAX, `El nombre de la banda admite hasta ${BAND_NAME_MAX} caracteres.`),
+  contactName: z
+    .string(req("Revisa el nombre de contacto."))
+    .trim()
+    .max(CONTACT_NAME_MAX, `El nombre de contacto admite hasta ${CONTACT_NAME_MAX} caracteres.`)
+    .optional(),
   phone: z
-    .string()
+    .string(req("Ingresa un número de WhatsApp válido de 10 dígitos."))
     .trim()
+    .max(25, "Ingresa un número de WhatsApp válido de 10 dígitos.")
     .refine(
       (val) => {
         const digits = val.replace(/\D/g, "");
@@ -364,11 +377,15 @@ export const bookingFormSchema = z.object({
       { message: "Ingresa un número de WhatsApp válido de 10 dígitos." },
     ),
   dateStr: z
-    .string()
+    .string(req("Selecciona una fecha válida."))
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Selecciona una fecha válida."),
-  startHour: z.number().int().min(0).max(23),
-  hours: z.number().int().min(1, "Mínimo 1 hora.").max(12),
-  notes: z.string().trim().max(300).optional(),
+  startHour: z.number(req("Selecciona una hora de entrada.")).int().min(0).max(23),
+  hours: z
+    .number(req("Selecciona cuántas horas quieres."))
+    .int()
+    .min(1, "Mínimo 1 hora.")
+    .max(12, "Máximo 12 horas por reserva."),
+  notes: z.string().trim().max(NOTES_MAX, `Las notas admiten hasta ${NOTES_MAX} caracteres.`).optional(),
   acceptRules: z.literal(true, {
     errorMap: () => ({
       message: "Debes aceptar los lineamientos de la sala para reservar.",

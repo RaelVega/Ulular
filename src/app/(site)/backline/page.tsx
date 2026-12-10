@@ -12,6 +12,10 @@ export const metadata: Metadata = {
   title: "Renta de backline y sonorización de eventos",
   description:
     "Renta de backline en Querétaro: baterías, amplificadores, cabezales, gabinetes, consolas, microfonía y monitoreo inalámbrico. Sonorizamos tu evento completo. Cotiza por WhatsApp.",
+  alternates: { canonical: "/backline" },
+  openGraph: {
+    images: ["/opengraph-image"], url: "/backline", title: "Renta de backline y sonorización de eventos · Ulular Sala de Ensayo", description:
+    "Renta de backline en Querétaro: baterías, amplificadores, cabezales, gabinetes, consolas, microfonía y monitoreo inalámbrico. Sonorizamos tu evento completo. Cotiza por WhatsApp." },
 };
 
 const QUOTE_URL = buildServiceInquiryWhatsAppUrl(

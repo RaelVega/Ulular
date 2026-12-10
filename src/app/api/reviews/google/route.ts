@@ -5,6 +5,8 @@ import {
   sortReviewsByRatingAndRecency,
   type GoogleReview,
 } from "@/lib/reviews-store";
+import { getRequestStaffRole } from "@/lib/server/api-helpers";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 
 interface GooglePlacesV1Review {
   name?: string;
@@ -31,9 +33,16 @@ interface GooglePlacesV1Response {
 }
 
 export async function GET(request: Request) {
+  const rl = await rateLimit(`reviews:${clientIp(request)}`, 30, 60);
+  if (!rl.ok) return tooManyRequests(rl.retryAfter);
+
   const { searchParams } = new URL(request.url);
-  const queryKey = searchParams.get("apiKey")?.trim();
-  const queryPlaceId = searchParams.get("placeId")?.trim();
+  // Solo el staff puede probar otra key o lugar desde el panel; el público
+  // siempre usa los del servidor (evita gastar la key con lugares ajenos).
+  const wantsOverride = searchParams.has("apiKey") || searchParams.has("placeId");
+  const canOverride = wantsOverride && (await getRequestStaffRole()) !== null;
+  const queryKey = canOverride ? searchParams.get("apiKey")?.trim() : undefined;
+  const queryPlaceId = canOverride ? searchParams.get("placeId")?.trim() : undefined;
 
   const apiKey = queryKey || process.env.GOOGLE_MAPS_API_KEY || "";
   const placeId = queryPlaceId || process.env.GOOGLE_MAPS_PLACE_ID || "";

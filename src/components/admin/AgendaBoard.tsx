@@ -223,7 +223,7 @@ export function AgendaBoard({
                       {d.weekdayShort}
                     </span>
                     <span className="font-display-title text-lg">{d.dayNum}</span>
-                    <span className={`font-mono-specs text-[9px] ${active ? "text-ink" : d.isToday ? "text-accent" : "text-smoke"}`}>
+                    <span className={`font-mono-specs text-[9px] ${active ? "text-ink" : d.isToday ? "text-accent" : "text-ash"}`}>
                       {d.isToday ? "HOY" : count > 0 ? `${count}` : "·"}
                     </span>
                   </button>
@@ -242,7 +242,7 @@ export function AgendaBoard({
                 >
                   + Agregar en este día
                 </button>
-                <span className="self-center font-mono-specs text-[10px] text-smoke">
+                <span className="self-center font-mono-specs text-[10px] text-ash">
                   Reserva manual o bloqueo
                 </span>
               </div>
@@ -263,7 +263,7 @@ export function AgendaBoard({
                     <span className="w-14 shrink-0 font-mono-specs text-xs text-ash pt-1">
                       {b.timeLabel.split("–")[0]}
                       <br />
-                      <span className="text-smoke">{b.timeLabel.split("–")[1]}</span>
+                      <span className="text-ash">{b.timeLabel.split("–")[1]}</span>
                     </span>
                     <span
                       className={`flex-1 min-w-0 px-3 py-2 ${blockClass(b, b.key === selectedKey)}`}

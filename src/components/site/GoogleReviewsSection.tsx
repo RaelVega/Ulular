@@ -135,9 +135,10 @@ export function GoogleReviewsSection() {
             <button
               type="button"
               onClick={() => setFilterFiveStarsOnly(false)}
-              className={`px-3.5 py-2.5 border font-mono-specs text-xs uppercase tracking-[0.12em] cursor-pointer transition-colors ${
+              aria-pressed={!filterFiveStarsOnly}
+              className={`ulular-chip px-3.5 py-2.5 border font-mono-specs text-xs uppercase tracking-[0.12em] cursor-pointer transition-colors ${
                 !filterFiveStarsOnly
-                  ? "border-accent bg-accent text-accent-contrast font-bold"
+                  ? "border-accent bg-accent-fill text-accent-contrast font-bold"
                   : "border-tolex bg-ink text-ash hover:text-bone"
               }`}
             >
@@ -146,9 +147,10 @@ export function GoogleReviewsSection() {
             <button
               type="button"
               onClick={() => setFilterFiveStarsOnly(true)}
-              className={`px-3.5 py-2.5 border font-mono-specs text-xs uppercase tracking-[0.12em] cursor-pointer transition-colors ${
+              aria-pressed={filterFiveStarsOnly}
+              className={`ulular-chip px-3.5 py-2.5 border font-mono-specs text-xs uppercase tracking-[0.12em] cursor-pointer transition-colors ${
                 filterFiveStarsOnly
-                  ? "border-accent bg-accent text-accent-contrast font-bold"
+                  ? "border-accent bg-accent-fill text-accent-contrast font-bold"
                   : "border-tolex bg-ink text-ash hover:text-bone"
               }`}
             >
@@ -159,10 +161,10 @@ export function GoogleReviewsSection() {
               href={config.writeReviewUrl || config.mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 border border-accent bg-ink text-bone hover:bg-accent hover:text-accent-contrast font-label-caps text-xs transition-colors"
+              className="ulular-btn--secondary inline-flex items-center gap-2.5 min-h-[48px] border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent-fill hover:text-accent-contrast transition-colors"
             >
               <BrandIcon network="maps" className="w-4 h-4" />
-              <span>Dejar reseña en Google Maps ↗</span>
+              <span>Dejar reseña en Google Maps</span>
             </a>
           </div>
         </div>

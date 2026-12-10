@@ -15,7 +15,8 @@ import { buildSpecialScheduleWhatsAppUrl } from "@/lib/whatsapp";
  */
 export function MobileBar() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  // TEMPORAL: /propuestabtnN muestra la portada (comparador de botones).
+  const isHome = pathname === "/" || pathname.startsWith("/propuestabtn");
   const [scrolledPastHeroCta, setScrolledPastHeroCta] = useState(!isHome);
 
   useEffect(() => {

@@ -67,6 +67,15 @@ export async function POST(request: Request) {
     }
   }
 
+  // Modo demo solo en desarrollo: en producción sin Supabase nadie
+  // debería poder crear eventos en el calendario sin sesión.
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { ok: false, error: "Sincronización no disponible." },
+      { status: 503 },
+    );
+  }
+
   const parsed = bookingRowSchema.safeParse(
     (body as { booking?: unknown } | null)?.booking,
   );

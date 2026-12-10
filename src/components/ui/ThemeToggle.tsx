@@ -21,6 +21,44 @@ const ACCENT_OPTIONS: { id: AccentTone; label: string; swatch: string }[] = [
   { id: "mono", label: "Monocromo", swatch: "#9A9A9A" },
 ];
 
+/**
+ * Modos de visión de color. Cada uno fija una paleta segura para ese tipo
+ * de daltonismo (ver globals.css, `data-vision`). Se recuerda entre visitas
+ * (localStorage) porque es una necesidad de la persona, no una preferencia
+ * de la visita.
+ */
+export type VisionMode = "normal" | "rg" | "by" | "achro";
+
+const VISION_OPTIONS: {
+  id: VisionMode;
+  label: string;
+  detail: string;
+}[] = [
+  { id: "normal", label: "Colores originales", detail: "Visión de color típica" },
+  {
+    id: "rg",
+    label: "Rojo-verde",
+    detail: "Protanopia, deuteranopia y sus formas leves",
+  },
+  {
+    id: "by",
+    label: "Azul-amarillo",
+    detail: "Tritanopia y tritanomalía",
+  },
+  {
+    id: "achro",
+    label: "Sin color",
+    detail: "Acromatopsia: solo blanco, negro y grises",
+  },
+];
+
+const VISION_KEY = "ulular_vision_v1";
+
+function applyVision(mode: VisionMode) {
+  if (mode === "normal") document.documentElement.removeAttribute("data-vision");
+  else document.documentElement.setAttribute("data-vision", mode);
+}
+
 /** Acento por defecto de cada tema mientras el usuario no elija uno. */
 const DEFAULT_ACCENT: Record<ThemeMode, AccentTone> = {
   dark: "purple",
@@ -48,6 +86,8 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const [chosenAccent, setChosenAccent] = useState<AccentTone | null>(null);
   const accent = chosenAccent ?? DEFAULT_ACCENT[theme];
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [vision, setVision] = useState<VisionMode>("normal");
+  const [visionOpen, setVisionOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -65,6 +105,14 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         savedAccent && ACCENT_OPTIONS.some((a) => a.id === savedAccent)
           ? savedAccent
           : null;
+
+      const savedVision = window.localStorage.getItem(VISION_KEY) as VisionMode | null;
+      const nextVision =
+        savedVision && VISION_OPTIONS.some((v) => v.id === savedVision)
+          ? savedVision
+          : "normal";
+      setVision(nextVision);
+      applyVision(nextVision);
 
       setTheme(nextTheme);
       setChosenAccent(nextAccent);
@@ -105,6 +153,20 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
     }
     setPaletteOpen(false);
   };
+
+  const selectVision = (next: VisionMode) => {
+    setVision(next);
+    applyVision(next);
+    if (typeof window !== "undefined") {
+      if (next === "normal") window.localStorage.removeItem(VISION_KEY);
+      else window.localStorage.setItem(VISION_KEY, next);
+      window.dispatchEvent(new Event("ulular-theme-updated"));
+    }
+    setVisionOpen(false);
+  };
+
+  // Con un modo de visión activo, el acento lo fija el modo.
+  const accentLocked = vision !== "normal";
 
   const currentAccent =
     ACCENT_OPTIONS.find((a) => a.id === accent) ?? ACCENT_OPTIONS[0]!;
@@ -160,16 +222,26 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       {/* Selector de acento en vivo */}
       <button
         type="button"
-        onClick={() => setPaletteOpen((v) => !v)}
+        onClick={() => {
+          setVisionOpen(false);
+          setPaletteOpen((v) => !v);
+        }}
+        disabled={accentLocked}
         aria-label="Cambiar color de acento"
-        title="Probar color de acento"
+        title={
+          accentLocked
+            ? "El modo de visión fija el color de acento"
+            : "Probar color de acento"
+        }
         className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-10 ${
           compact ? "w-10 px-0" : "px-3"
-        } font-mono-specs text-[0.68rem] cursor-pointer shrink-0`}
+        } font-mono-specs text-[0.68rem] cursor-pointer shrink-0 disabled:cursor-not-allowed disabled:opacity-40`}
       >
         <span
           style={{
-            backgroundColor: currentAccent.swatch,
+            backgroundColor: accentLocked
+              ? "var(--color-accent)"
+              : currentAccent.swatch,
             borderRadius: "9999px",
           }}
           className="w-3 h-3 inline-block shrink-0"
@@ -177,7 +249,77 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         {!compact && <span className="hidden sm:inline">Acento</span>}
       </button>
 
-      {paletteOpen && (
+      {/* Modo de visión de color (daltonismo) */}
+      <button
+        type="button"
+        onClick={() => {
+          setPaletteOpen(false);
+          setVisionOpen((v) => !v);
+        }}
+        aria-label="Modo de visión de color (daltonismo)"
+        aria-expanded={visionOpen}
+        aria-pressed={vision !== "normal"}
+        title="Modo para daltonismo"
+        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border bg-ink-2 hover:border-accent text-bone h-10 ${
+          vision !== "normal" ? "border-accent" : "border-tolex"
+        } ${compact ? "w-10 px-0" : "px-3"} font-mono-specs text-[0.68rem] cursor-pointer shrink-0`}
+      >
+        <svg
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          className="w-4 h-4 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+        >
+          <path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10Z" />
+          <circle cx="10" cy="10" r="2.6" />
+          {vision !== "normal" && (
+            <circle cx="10" cy="10" r="1" fill="currentColor" stroke="none" />
+          )}
+        </svg>
+        {!compact && <span className="hidden sm:inline">Visión</span>}
+      </button>
+
+      {visionOpen && (
+        <div className="absolute right-0 top-full mt-1.5 z-50 border border-tolex bg-ink-2 p-2 shadow-lg w-[260px] max-w-[calc(100vw-2rem)]">
+          <p className="font-label-caps text-[0.58rem] text-ash px-2 py-1 border-b border-tolex mb-1">
+            Modo para daltonismo
+          </p>
+          <div className="flex flex-col gap-0.5" role="radiogroup" aria-label="Modo de visión de color">
+            {VISION_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={vision === opt.id}
+                onClick={() => selectVision(opt.id)}
+                className={`flex items-start justify-between gap-2 px-2 py-2 text-left cursor-pointer transition-colors ${
+                  vision === opt.id
+                    ? "bg-ink-3 text-bone"
+                    : "text-ash hover:text-bone hover:bg-ink-3"
+                }`}
+              >
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-mono-specs text-xs font-medium">
+                    {opt.label}
+                  </span>
+                  <span className="text-[0.7rem] leading-snug text-ash">
+                    {opt.detail}
+                  </span>
+                </span>
+                {vision === opt.id && (
+                  <span className="text-accent text-[0.65rem] pt-0.5" aria-hidden="true">
+                    ●
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {paletteOpen && !accentLocked && (
         <div className="absolute right-0 top-full mt-1.5 z-50 border border-tolex bg-ink-2 p-2 shadow-lg min-w-[175px]">
           <p className="font-label-caps text-[0.58rem] text-ash px-2 py-1 border-b border-tolex mb-1">
             Color de acento

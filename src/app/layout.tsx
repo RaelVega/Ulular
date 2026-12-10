@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import {
   Cinzel,
@@ -36,6 +37,23 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: "Ulular Sala de Ensayo",
+  openGraph: {
+    type: "website",
+    locale: "es_MX",
+    siteName: "Ulular Sala de Ensayo",
+    url: "/",
+    title: "Ulular · Sala de Ensayo en Querétaro",
+    description:
+      "Sala de ensayo en el Centro de Querétaro a $150 la hora. Backline, live sessions, fotografía y sonorización de eventos. Aparta tu horario en línea.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Ulular · Sala de Ensayo en Querétaro",
+    description:
+      "Sala de ensayo en el Centro de Querétaro a $150 la hora. Aparta tu horario en línea.",
+  },
   title: {
     default: "Ulular · Sala de Ensayo",
     template: "%s · Ulular Sala de Ensayo",

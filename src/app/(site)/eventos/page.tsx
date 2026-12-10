@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EventsSection } from "@/components/site/EventsSection";
+import { fetchPublicEventsServer } from "@/lib/data/events-server";
 import { PizzaFlyer } from "@/components/site/PizzaFlyer";
 import { Rings } from "@/components/ui/Rings";
 
@@ -7,9 +8,15 @@ export const metadata: Metadata = {
   title: "Eventos y tocadas",
   description:
     "Próximos eventos, tocadas, open mic, Ulular Live Sessions y archivo de eventos pasados en Ulular Sala de Ensayo y Ulular Napule Pizza (Querétaro).",
+  alternates: { canonical: "/eventos" },
+  openGraph: {
+    images: ["/opengraph-image"], url: "/eventos", title: "Eventos y tocadas · Ulular Sala de Ensayo", description:
+    "Próximos eventos, tocadas, open mic, Ulular Live Sessions y archivo de eventos pasados en Ulular Sala de Ensayo y Ulular Napule Pizza (Querétaro)." },
 };
 
-export default function EventosPage() {
+export const revalidate = 300;
+
+export default async function EventosPage() {
   return (
     <>
       <section className="relative overflow-hidden px-5 sm:px-8 lg:px-16 pt-[calc(6rem+env(safe-area-inset-top))] pb-20 sm:pb-28">
@@ -25,7 +32,7 @@ export default function EventosPage() {
         </div>
         <div className="relative max-w-7xl mx-auto">
           <h1 className="sr-only">Eventos y tocadas en Ulular</h1>
-          <EventsSection showAll />
+          <EventsSection showAll initialEvents={await fetchPublicEventsServer()} />
         </div>
       </section>
 

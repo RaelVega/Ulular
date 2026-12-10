@@ -884,7 +884,7 @@ export default function AdminReservasPage() {
                       type="button"
                       onClick={() => runDelete(b)}
                       title="Eliminar registro"
-                      className="ml-2 font-mono-specs text-xs text-smoke hover:text-bone cursor-pointer px-2 py-1"
+                      className="ml-2 font-mono-specs text-xs text-ash hover:text-bone cursor-pointer px-2 py-1"
                     >
                       ✕
                     </button>

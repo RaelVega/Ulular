@@ -360,7 +360,7 @@ export default function AdminEventosPage() {
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className="font-mono-specs text-xs text-smoke hover:text-ash underline cursor-pointer"
+                className="font-mono-specs text-xs text-ash hover:text-bone underline cursor-pointer"
               >
                 Restaurar ejemplos
               </button>
@@ -375,7 +375,7 @@ export default function AdminEventosPage() {
                 />
               ))}
               {upcoming.length === 0 && (
-                <p className="text-sm text-smoke py-6">
+                <p className="text-sm text-ash py-6">
                   No hay eventos próximos registrados.
                 </p>
               )}
@@ -396,7 +396,7 @@ export default function AdminEventosPage() {
                 />
               ))}
               {past.length === 0 && (
-                <p className="text-sm text-smoke py-6">
+                <p className="text-sm text-ash py-6">
                   No hay eventos pasados registrados.
                 </p>
               )}

@@ -9,11 +9,18 @@ import {
   type ReactNode,
 } from "react";
 
-export type ButtonVariant = "primary" | "ghost";
+/**
+ * Sistema de botones del sitio (ver DESIGN.md §6):
+ * - primary: la acción más importante de la pantalla (uno visible a la vez).
+ * - secondary: acciones de apoyo (cotizar, ver más, abrir en YouTube…).
+ */
+export type ButtonVariant = "primary" | "secondary";
 
 interface BaseProps {
   variant?: ButtonVariant;
   withLed?: boolean;
+  /** Ícono opcional antes del texto (p. ej. el de WhatsApp). */
+  icon?: ReactNode;
   children: ReactNode;
   className?: string;
 }
@@ -54,14 +61,17 @@ function spawnSonarRipple(el: HTMLElement, clientX: number, clientY: number) {
 }
 
 /**
- * Botón principal de Ulular:
- * - primary: bloque de acento con sombra dura y anillo que se expande (sin halo ni brillo), con flecha reactiva.
- * - ghost: transparente con borde bone; en hover se invierte a bone con texto ink.
+ * Botón de Ulular:
+ * - primary: bloque de acento con borde y sombra dura desplazada (3D), texto grande y flecha.
+ * - secondary: contorno de acento con fondo tenue, letra mono; se rellena de acento en hover
+ *   (sin flecha; suele llevar el ícono del destino: WhatsApp, YouTube…).
+ * La flecha del principal indica el destino: → dentro del sitio, ↗ fuera (WhatsApp, YouTube, Maps).
  */
 export function Button(props: ButtonProps) {
   const {
     variant = "primary",
     withLed = false,
+    icon,
     children,
     className = "",
     ...rest
@@ -69,14 +79,23 @@ export function Button(props: ButtonProps) {
 
   const ref = useRef<HTMLElement | null>(null);
 
+  const isExternal =
+    "href" in rest &&
+    typeof rest.href === "string" &&
+    ((rest as ButtonAsLink).external || /^https?:/.test(rest.href));
+
   const baseClasses =
-    "group relative overflow-hidden inline-flex items-center justify-center gap-3 whitespace-nowrap min-h-[54px] px-7 font-display font-black text-[0.82rem] tracking-[0.15em] uppercase transition-all duration-200 cursor-pointer select-none active:scale-[0.98] ulular-btn-buzz";
+    variant === "primary"
+      ? "group relative overflow-hidden inline-flex items-center justify-center gap-3 whitespace-nowrap min-h-[54px] px-7 font-display font-black text-[0.82rem] tracking-[0.15em] uppercase transition-all duration-200 cursor-pointer select-none active:scale-[0.98] ulular-btn-buzz"
+      : "group relative overflow-hidden inline-flex items-center justify-center gap-2.5 min-h-[48px] px-4 py-3 font-mono-specs text-xs tracking-[0.12em] uppercase transition-colors duration-200 cursor-pointer select-none active:scale-[0.98]";
 
   const variantClasses =
     variant === "primary"
       ? // Bloque de acento con borde y sombra dura desplazada (sin difuminar).
-        "bg-accent text-accent-contrast border-2 border-bone shadow-[5px_5px_0_0_var(--color-bone)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_0_var(--color-bone)] active:translate-x-[5px] active:translate-y-[5px] active:shadow-none"
-      : "bg-transparent text-bone border border-bone hover:bg-bone hover:text-ink";
+        "bg-accent-fill text-accent-contrast border-2 border-bone shadow-[5px_5px_0_0_var(--color-bone)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_0_var(--color-bone)] active:translate-x-[5px] active:translate-y-[5px] active:shadow-none"
+      : "border border-accent bg-accent-soft text-bone hover:bg-accent-fill hover:text-accent-contrast";
+
+  const arrow = isExternal ? "↗" : "→";
 
   const content = (
     <>
@@ -94,13 +113,22 @@ export function Button(props: ButtonProps) {
           />
         </span>
       )}
+      {icon && (
+        <span aria-hidden="true" className="relative z-10 inline-flex shrink-0">
+          {icon}
+        </span>
+      )}
       <span className="relative z-10">{children}</span>
       {variant === "primary" && (
         <span
           aria-hidden="true"
-          className="relative z-10 font-mono-specs text-sm leading-none transition-transform duration-200 group-hover:translate-x-1"
+          className={`ulular-btn__arrow relative z-10 font-mono-specs text-sm leading-none transition-transform duration-200 ${
+            isExternal
+              ? "group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              : "group-hover:translate-x-1"
+          }`}
         >
-          →
+          {arrow}
         </span>
       )}
     </>
@@ -125,7 +153,7 @@ export function Button(props: ButtonProps) {
           target="_blank"
           rel="noopener noreferrer"
           onClick={handleClick}
-          className={`${baseClasses} ${variantClasses} ${className}`.trim()}
+          className={`ulular-btn ulular-btn--${variant} ${baseClasses} ${variantClasses} ${className}`.trim()}
           {...anchorRest}
         >
           {content}
@@ -140,7 +168,7 @@ export function Button(props: ButtonProps) {
         }}
         href={href}
         onClick={handleClick}
-        className={`${baseClasses} ${variantClasses} ${className}`.trim()}
+        className={`ulular-btn ulular-btn--${variant} ${baseClasses} ${variantClasses} ${className}`.trim()}
         {...anchorRest}
       >
         {content}
@@ -162,7 +190,7 @@ export function Button(props: ButtonProps) {
         }
         onClick?.(e);
       }}
-      className={`${baseClasses} ${variantClasses} ${className}`.trim()}
+      className={`ulular-btn ulular-btn--${variant} ${baseClasses} ${variantClasses} ${className}`.trim()}
       {...buttonRest}
     >
       {content}

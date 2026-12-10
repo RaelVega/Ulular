@@ -250,8 +250,9 @@ export default function AdminLayout({
         </div>
 
         <header className="relative z-10 flex items-center justify-between border-b border-tolex pb-4">
-          <Link href="/" aria-label="Volver al sitio de Ulular">
+          <Link href="/">
             <Logo variant="horizontal" />
+            <span className="sr-only">, volver al sitio</span>
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle compact />
@@ -394,7 +395,7 @@ export default function AdminLayout({
                   required
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="raelvega33@gmail.com"
+                  placeholder="tu.correo@gmail.com"
                   className="w-full min-h-[44px] px-3.5 bg-ink border border-tolex text-bone font-mono-specs text-xs focus:border-bone"
                 />
               </label>

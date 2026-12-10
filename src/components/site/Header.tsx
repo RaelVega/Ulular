@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogKeys } from "@/components/ui/useDialogKeys";
 import { BrandIcon, type BrandNetwork } from "@/components/ui/BrandIcon";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
@@ -27,11 +28,14 @@ const NAV_LINKS = [
 
 export function Header() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
+  // TEMPORAL: /propuestabtnN muestra la portada (comparador de botones).
+  const isHome = pathname === "/" || pathname.startsWith("/propuestabtn");
   const [scrolledPastWordmark, setScrolledPastWordmark] = useState(!isHome);
   const [scrolledPastHeroCta, setScrolledPastHeroCta] = useState(!isHome);
   const [pingKey, setPingKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useDialogKeys(menuOpen, () => setMenuOpen(false), menuRef);
   const [socials, setSocials] = useState(() => loadStoredSocialLinks());
 
   useEffect(() => {
@@ -137,7 +141,6 @@ export function Header() {
           {/* Izquierda: Logo */}
           <Link
             href="/"
-            aria-label="Ulular Sala de Ensayo, ir al inicio"
             tabIndex={showHeaderLogo ? 0 : -1}
             className={`inline-flex shrink-0 transition-all duration-300 ${
               showHeaderLogo
@@ -146,6 +149,7 @@ export function Header() {
             }`}
           >
             <Logo key={pingKey} variant="horizontal" ping={pingKey > 0} />
+            <span className="sr-only">, ir al inicio</span>
           </Link>
 
           {/* Derecha: Botón Reserva tu ensayo (lg+, aparece al bajar del Hero) + Selector de color/tema + Botón de menú */}
@@ -203,6 +207,8 @@ export function Header() {
       {menuOpen && (
         <div
           id="ulular-site-menu"
+          ref={menuRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Menú de navegación"
@@ -256,7 +262,7 @@ export function Header() {
                     rel="noopener noreferrer"
                     aria-label={item.label}
                     title={item.label}
-                    className="inline-flex items-center justify-center w-10 h-10 border border-tolex bg-ink-2 hover:border-accent hover:scale-110 transition-all"
+                    className="ulular-btn-3d inline-flex items-center justify-center w-10 h-10 border border-tolex bg-ink-2 hover:border-accent"
                   >
                     <BrandIcon network={item.network} className="w-5 h-5" />
                   </a>

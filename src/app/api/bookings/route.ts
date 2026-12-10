@@ -6,11 +6,34 @@ import {
   internalErrorResponse,
 } from "@/lib/server/api-helpers";
 import { googleCalendarPort } from "@/lib/server/supabase-backend";
+import {
+  bodyTooLarge,
+  clientIp,
+  rateLimit,
+  tooManyRequests,
+} from "@/lib/server/rate-limit";
+import { verifyTurnstile } from "@/lib/server/turnstile";
 
 /** Crea una reserva `pending` desde el sitio público. */
 export async function POST(request: Request) {
   const backend = getServerBackend();
   if (!backend) return demoModeResponse();
+
+  if (bodyTooLarge(request, 8_000)) {
+    return NextResponse.json({ ok: false, error: "Petición demasiado grande." }, { status: 413 });
+  }
+
+  // Freno anti-acaparamiento: por IP, por hora y por día.
+  const ip = clientIp(request);
+  for (const [suffix, limit, windowS] of [["h", 5, 3600], ["d", 15, 86400]] as const) {
+    const rl = await rateLimit(`book:${suffix}:${ip}`, limit, windowS);
+    if (!rl.ok) {
+      return tooManyRequests(
+        rl.retryAfter,
+        "Hiciste varias reservas seguidas. Si necesitas más horarios, escríbenos por WhatsApp.",
+      );
+    }
+  }
 
   let body: unknown;
   try {
@@ -19,6 +42,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { ok: false, error: "El cuerpo de la petición no es JSON válido." },
       { status: 400 },
+    );
+  }
+
+  const token = (body as { turnstileToken?: unknown } | null)?.turnstileToken;
+  if (!(await verifyTurnstile(token, ip))) {
+    return NextResponse.json(
+      { ok: false, error: "No pudimos verificar que no eres un robot. Recarga la página e intenta de nuevo." },
+      { status: 403 },
     );
   }
 

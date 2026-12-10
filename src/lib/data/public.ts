@@ -153,6 +153,8 @@ export interface PublicBookingInput {
   hours: number;
   notes?: string;
   acceptRules: true;
+  /** Token de Cloudflare Turnstile (si está activado). */
+  turnstileToken?: string | null;
 }
 
 export async function submitPublicBooking(

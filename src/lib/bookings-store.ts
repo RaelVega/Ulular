@@ -42,7 +42,8 @@ export const DEFAULT_OPERATIONAL_SETTINGS: OperationalSettings = {
   pendingTtlHours: DEFAULT_PENDING_TTL_HOURS,
   cancelNoticeHours: DEFAULT_CANCEL_NOTICE_HOURS,
   whatsappNumber: WHATSAPP_NUMBER,
-  googleCalendarId: "raelvega33@gmail.com",
+  // Lo define GOOGLE_CALENDAR_ID en el servidor; aquí solo se muestra.
+  googleCalendarId: "",
   adminAccessPin: "ulular2026",
 };
 
@@ -440,10 +441,6 @@ export function loadOperationalSettings(): OperationalSettings {
     if (!raw) return DEFAULT_OPERATIONAL_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<OperationalSettings>;
     const settings = { ...DEFAULT_OPERATIONAL_SETTINGS, ...parsed };
-    if (settings.googleCalendarId === "ulular.sala@gmail.com") {
-      settings.googleCalendarId = "raelvega33@gmail.com";
-      saveOperationalSettings(settings);
-    }
     // Limpia el número de pruebas que pudo quedar guardado en este navegador.
     if (settings.whatsappNumber.replace(/\D/g, "").endsWith("4425628121")) {
       settings.whatsappNumber = WHATSAPP_NUMBER;

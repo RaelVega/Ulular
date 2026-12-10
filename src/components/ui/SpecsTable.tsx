@@ -29,7 +29,7 @@ export function SpecsTable({ items, caption, className = "" }: SpecsTableProps) 
             <dt className="font-label-caps text-ash">{item.label}</dt>
             <dd
               className={`font-mono-specs text-sm sm:text-base ${
-                item.muted ? "text-smoke" : "text-bone"
+                item.muted ? "text-ash" : "text-bone"
               }`}
             >
               {item.value}

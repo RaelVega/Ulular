@@ -6,6 +6,7 @@ import {
   internalErrorResponse,
 } from "@/lib/server/api-helpers";
 import { googleCalendarPort } from "@/lib/server/supabase-backend";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const backend = getServerBackend();
   if (!backend) return demoModeResponse();
+
+  const rl = await rateLimit(`avail:${clientIp(request)}`, 60, 60);
+  if (!rl.ok) return tooManyRequests(rl.retryAfter);
 
   const params = new URL(request.url).searchParams;
   const dateStr = params.get("date") ?? "";

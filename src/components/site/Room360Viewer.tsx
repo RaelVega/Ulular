@@ -1,16 +1,25 @@
 import { BrandIcon } from "@/components/ui/BrandIcon";
+import { Button } from "@/components/ui/Button";
 
 const YOUTUBE_360_ID = "4qX6-GEswH8";
 const YOUTUBE_360_URL = `https://www.youtube.com/watch?v=${YOUTUBE_360_ID}`;
 
-export function Room360Viewer({ className = "mt-8" }: { className?: string }) {
+export function Room360Viewer({
+  className = "mt-8",
+  headingLevel = 3,
+}: {
+  className?: string;
+  /** Nivel del título según dónde se use (h2 si abre su propia sección). */
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div className={`${className} border border-tolex bg-ink-2 p-5 sm:p-8`}>
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-tolex mb-5">
         <div>
-          <h3 className="font-display-title text-2xl sm:text-3xl text-bone">
+          <Heading className="font-display-title text-2xl sm:text-3xl text-bone">
             explora la sala en <span className="text-accent">360°.</span>
-          </h3>
+          </Heading>
         </div>
         <p className="font-mono-specs text-xs text-ash max-w-md">
           Conoce el espacio, acondicionamiento acústico y distribución de backline.
@@ -23,12 +32,16 @@ export function Room360Viewer({ className = "mt-8" }: { className?: string }) {
         href={YOUTUBE_360_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Ver recorrido virtual 360° de Ulular Sala de Ensayo en YouTube"
+        aria-label="Recorrido 360° de Ulular Sala de Ensayo (abre YouTube)"
         className="group relative block aspect-video w-full overflow-hidden border border-tolex bg-black"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/brand/sala-360-hd.jpg"
+          width={1920}
+          height={1080}
+          loading="lazy"
+          decoding="async"
           alt="Vista panorámica interior de Ulular Sala de Ensayo equipada con batería, amplificadores, iluminación y paneles acústicos"
           className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
         />
@@ -44,15 +57,14 @@ export function Room360Viewer({ className = "mt-8" }: { className?: string }) {
         <p className="font-mono-specs text-xs text-ash">
           Gira tu celular con el giroscopio o desliza con el dedo/cursor directamente en YouTube.
         </p>
-        <a
+        <Button
           href={YOUTUBE_360_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-3 px-6 py-3.5 bg-accent text-accent-contrast border-2 border-accent font-label-caps text-xs tracking-[0.14em] uppercase font-bold hover:bg-bone hover:text-ink hover:border-bone transition-all shrink-0"
+          variant="secondary"
+          icon={<BrandIcon network="youtube" className="w-4 h-4" />}
+          className="shrink-0"
         >
-          <BrandIcon network="youtube" className="w-5 h-5" />
-          <span>Ver recorrido 360° en YouTube ↗</span>
-        </a>
+          Ver recorrido 360° en YouTube
+        </Button>
       </div>
     </div>
   );

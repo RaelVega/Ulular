@@ -179,15 +179,26 @@ Con `prefers-reduced-motion`, el logo aparece completo y estático desde el inic
 
 ## 7. Componentes clave
 
-### Botón primario: "Reservar"
-Bloque rectangular **fondo `bone`, texto `ink`**, `Cinzel` en mayúsculas. A la izquierda, un **LED circular**
-(contorno) que se rellena en hover o en tap. En hover pasa a contorno `bone` sobre `ink`. Altura mínima de 52px en móvil.
+### Sistema de botones (dic 2026)
+Cinco tipos, cada uno con un papel. El color de acento se reserva para el **principal** y para lo
+**seleccionado** (pestañas, filtros, día/hora elegidos), así el ojo va directo a la acción importante.
 
-### Botón secundario
-Transparente, borde 1px `bone`, texto `bone`. En hover se invierte.
+1. **Principal** (`<Button>`): bloque de acento con borde y **sombra dura desplazada** (efecto 3D, sin
+   difuminar), texto grande en mayúsculas y flecha. **Uno visible a la vez**: «Reserva tu ensayo», el
+   «Cotiza» del hero de cada servicio y el envío final por WhatsApp. Flecha **→** dentro del sitio, **↗** fuera.
+   En oscuro el texto va blanco sobre morado/azul/rojo; en claro, blanco sobre los acentos oscuros.
+2. **Secundario** (`<Button variant="secondary">`): contorno de acento con fondo tenue, letra mono en
+   mayúsculas; en hover se rellena de acento. Sin flecha; suele llevar el ícono del destino (WhatsApp,
+   YouTube, Maps). Para cotizar, ver recorrido 360°, «Más información» de los servicios, .ics, cómo llegar.
+3. **Enlace con flecha**: texto subrayado + ↗/→, sin caja. Para acciones repetidas en listas
+   («Cotizar este equipo» en cada equipo) y navegación menor («← Cambiar día», footer).
+4. **Ícono** (`.ulular-btn-3d`): cuadro con borde `tolex` y **sombra dura gris**; redes, WhatsApp,
+   ampliar, tema/acento/menú del header. Mismo 3D que el principal, sin color.
+5. **Tarjeta-enlace**: bloque con texto grande y flecha de acento para cerrar una sección resumida
+   («ver catálogo completo», «ver todas las sesiones», «ver cartelera completa»).
 
-### Botón WhatsApp
-Secundario con ícono de WhatsApp **monocromo** (nunca el verde).
+Fuera del sistema: **pestañas/filtros** (activo = relleno de acento plano, sin sombra) y el **WhatsApp
+flotante** verde (reconocible por su color). Nunca letra chica dentro de un botón principal.
 
 ### Tabla de specs (equipo, horarios, precio)
 Inspirada en la placa trasera de un amplificador: `JetBrains Mono`, filas separadas por líneas finas,
@@ -287,3 +298,9 @@ Estados según la tabla de §2.1.
 - `prefers-reduced-motion` respetado (ver §4).
 - Los anillos decorativos llevan `aria-hidden="true"`.
 - Formularios con labels visibles (no solo placeholders).
+- **Modo para daltonismo** (botón con ojo junto al de acento, `ThemeToggle`): pone `data-vision` en `<html>` y se recuerda entre visitas (localStorage).
+  - `rg` · rojo-verde (protanopia, deuteranopia y sus formas leves, ~8 % de los hombres): acento y «OK» en azul, peligro en naranja.
+  - `by` · azul-amarillo (tritanopia y tritanomalía): acento rosa, «OK» turquesa, peligro rojo.
+  - `achro` · sin color (acromatopsia, monocromacia): todo en grises; el peligro lleva borde punteado.
+  - Paletas basadas en Okabe-Ito, todas con contraste AA. Con un modo activo, el selector de acento queda bloqueado.
+  - Los colores con significado usan los tokens `ok`, `danger`, `danger-strong` y `danger-contrast`: **nunca** hex sueltos de rojo o verde.

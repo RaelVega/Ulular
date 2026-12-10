@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogKeys } from "@/components/ui/useDialogKeys";
 import type { UlularEvent } from "@/lib/constants";
 import {
   formatEventDateLabel,
@@ -15,6 +16,13 @@ import { StudioIcon } from "@/components/ui/StudioIcon";
 export interface EventsSectionProps {
   /** Si es true, muestra todos los eventos sin límite (para la página /eventos) */
   showAll?: boolean;
+  /** Eventos leídos en el servidor: se pintan desde el HTML inicial. */
+  initialEvents?: UlularEvent[];
+}
+
+/** Miniatura ligera para los flyers propios de /public/eventos (240 px). */
+function flyerThumb(url: string): string {
+  return /^\/eventos\/[\w.-]+\.jpg$/.test(url) ? url.replace("/eventos/", "/eventos/thumbs/") : url;
 }
 
 function extractDayAndMonth(dateStr: string): { day: string; month: string } {
@@ -36,13 +44,20 @@ function extractDayAndMonth(dateStr: string): { day: string; month: string } {
  * (sin numeración tipo presentación). Cuando pasa la fecha/hora del evento,
  * pasa automáticamente a "Eventos pasados".
  */
-export function EventsSection({ showAll = false }: EventsSectionProps) {
-  const [events, setEvents] = useState<UlularEvent[]>([]);
+export function EventsSection({ showAll = false, initialEvents = [] }: EventsSectionProps) {
+  const [events, setEvents] = useState<UlularEvent[]>(initialEvents);
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [selectedFlyer, setSelectedFlyer] = useState<UlularEvent | null>(null);
+  const flyerRef = useRef<HTMLDivElement>(null);
+  const flyerCloseRef = useRef<HTMLButtonElement>(null);
+  useDialogKeys(selectedFlyer !== null, () => setSelectedFlyer(null), flyerRef, flyerCloseRef);
 
   useEffect(() => {
-    const refresh = () => setEvents(loadStoredEvents());
+    const refresh = () => {
+      const stored = loadStoredEvents();
+      // Con la caché local aún vacía, conservar los del servidor.
+      setEvents((prev) => (stored.length === 0 && prev.length > 0 ? prev : stored));
+    };
     refresh();
     window.addEventListener("ulular-events-updated", refresh);
     window.addEventListener("storage", refresh);
@@ -84,9 +99,9 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
             role="tab"
             aria-selected={tab === "upcoming"}
             onClick={() => setTab("upcoming")}
-            className={`min-h-[44px] px-4 sm:px-5 font-label-caps text-xs cursor-pointer transition-colors ${
+            className={`ulular-chip min-h-[44px] px-4 sm:px-5 font-label-caps text-xs cursor-pointer transition-colors ${
               tab === "upcoming"
-                ? "bg-accent text-accent-contrast"
+                ? "bg-accent-fill text-accent-contrast"
                 : "bg-transparent text-bone hover:bg-ink-3"
             }`}
           >
@@ -97,9 +112,9 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
             role="tab"
             aria-selected={tab === "past"}
             onClick={() => setTab("past")}
-            className={`min-h-[44px] px-4 sm:px-5 font-label-caps text-xs cursor-pointer transition-colors border-l border-tolex ${
+            className={`ulular-chip min-h-[44px] px-4 sm:px-5 font-label-caps text-xs cursor-pointer transition-colors border-l border-tolex ${
               tab === "past"
-                ? "bg-accent text-accent-contrast"
+                ? "bg-accent-fill text-accent-contrast"
                 : "bg-transparent text-bone hover:bg-ink-3"
             }`}
           >
@@ -129,7 +144,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
               rel="noopener noreferrer"
               aria-label="Proponer evento por WhatsApp"
               title="Proponer evento por WhatsApp"
-              className="inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink hover:border-[#25D366] hover:scale-105 transition-all"
+              className="ulular-btn-3d inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink hover:border-[#25D366]"
             >
               <BrandIcon network="whatsapp" className="w-6 h-6" />
             </a>
@@ -158,7 +173,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
                     </span>
                   </div>
                   <div>
-                    <span className="inline-block border border-accent text-accent bg-accent-soft px-2 py-0.5 font-label-caps text-[0.62rem]">
+                    <span className="inline-block border border-accent text-accent-on-soft bg-accent-soft px-2 py-0.5 font-label-caps text-[0.62rem]">
                       {ev.tag}
                     </span>
                     <p className="font-mono-specs text-xs text-ash mt-1.5">
@@ -191,8 +206,12 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={ev.flyerUrl}
+                        src={flyerThumb(ev.flyerUrl)}
                         alt={`Flyer de ${ev.title}`}
+                        width={56}
+                        height={64}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform"
                       />
                     </button>
@@ -204,7 +223,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
                       onClick={() => setSelectedFlyer(ev)}
                       aria-label={`Ampliar flyer de ${ev.title}`}
                       title="Ampliar flyer"
-                      className="inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 text-bone hover:border-accent hover:text-accent cursor-pointer transition-colors"
+                      className="ulular-btn-3d inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 text-bone hover:border-accent hover:text-accent cursor-pointer"
                     >
                       <StudioIcon name="expand" className="w-4 h-4" />
                     </button>
@@ -219,12 +238,12 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
                       rel="noopener noreferrer"
                       aria-label={`Preguntar por WhatsApp sobre ${ev.title}`}
                       title="Preguntar por WhatsApp"
-                      className="inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 hover:border-[#25D366] hover:scale-105 transition-all"
+                      className="ulular-btn-3d inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 hover:border-[#25D366]"
                     >
                       <BrandIcon network="whatsapp" className="w-5 h-5" />
                     </a>
                   ) : (
-                    <span className="font-mono-specs text-[0.7rem] text-smoke uppercase px-2">
+                    <span className="font-mono-specs text-[0.7rem] text-ash uppercase px-2">
                       Finalizado
                     </span>
                   )}
@@ -259,7 +278,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
           href="/admin/eventos"
           aria-label="Administrar eventos en el panel"
           title="Administrar eventos en el panel"
-          className="inline-flex items-center justify-center w-12 self-stretch min-h-12 border border-tolex text-ash hover:text-bone hover:border-accent transition-colors"
+          className="ulular-btn-3d inline-flex items-center justify-center w-12 self-stretch min-h-12 border border-tolex text-ash hover:text-bone hover:border-accent"
         >
           <StudioIcon name="plus" className="w-4 h-4" />
         </Link>
@@ -271,6 +290,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
           role="dialog"
           aria-modal="true"
           aria-label={`Flyer de ${selectedFlyer.title}`}
+          ref={flyerRef}
           className="fixed inset-0 z-50 bg-ink/95 flex items-center justify-center p-4 sm:p-8"
           onClick={() => setSelectedFlyer(null)}
         >
@@ -289,10 +309,11 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
                 </h3>
               </div>
               <button
+                ref={flyerCloseRef}
                 type="button"
                 onClick={() => setSelectedFlyer(null)}
                 aria-label="Cerrar flyer"
-                className="border border-bone w-9 h-9 inline-flex items-center justify-center font-mono-specs text-sm cursor-pointer hover:bg-bone hover:text-ink"
+                className="ulular-btn--small border border-bone w-9 h-9 inline-flex items-center justify-center font-mono-specs text-sm cursor-pointer hover:bg-bone hover:text-ink"
               >
                 ×
               </button>
@@ -302,6 +323,7 @@ export function EventsSection({ showAll = false }: EventsSectionProps) {
               <img
                 src={selectedFlyer.flyerUrl}
                 alt={`Flyer de ${selectedFlyer.title}`}
+                decoding="async"
                 className="w-full max-h-[72svh] object-contain border border-tolex"
               />
             )}

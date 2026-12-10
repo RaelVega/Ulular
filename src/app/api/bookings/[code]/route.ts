@@ -6,16 +6,20 @@ import {
   internalErrorResponse,
 } from "@/lib/server/api-helpers";
 import { googleCalendarPort } from "@/lib/server/supabase-backend";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 /** Estado público de una reserva (sin teléfono ni notas). */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ code: string }> },
 ) {
   const backend = getServerBackend();
   if (!backend) return demoModeResponse();
+
+  const rl = await rateLimit(`lookup:${clientIp(request)}`, 30, 60);
+  if (!rl.ok) return tooManyRequests(rl.retryAfter);
 
   const { code } = await params;
   try {

@@ -68,10 +68,21 @@
 
 ### 🔴 Alta Prioridad
 
+0. **Antes de producción (auditoría del 2026-12-10)**
+   - **Elegir propuesta de botones (cliente):** `/propuestabtn1`–`/propuestabtn4`. Al elegir: aplicar estilos fijos y borrar `BtnProposal.tsx`, las rutas `/propuestabtn*`, su bloque en `globals.css` y el `startsWith("/propuestabtn")` de `Header.tsx`/`MobileBar.tsx`/`next.config.ts`/`robots.ts`.
+   - **Conectar Google Maps (cliente):** `GOOGLE_MAPS_API_KEY` + `GOOGLE_MAPS_PLACE_ID` en el servidor (el público ya no puede mandar `?apiKey=`/`?placeId=`; solo staff con sesión).
+   - **Google Calendar del cliente:** compartir el calendario de la sala con la Service Account y poner su ID en `GOOGLE_CALENDAR_ID` (ya no hay correo por defecto en el código).
+   - **Aplicar `supabase/migrations/0006_hardening.sql`** en el SQL Editor: límite de peticiones compartido entre instancias (`hit_rate_limit`), `settings` sin `google_calendar_id` para anon y `push_subscriptions` solo para staff. Sin ella el límite funciona por instancia (en memoria).
+   - **Turnstile:** crear el sitio en Cloudflare y poner `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (sin ellas no se exige; el código ya está listo).
+   - **`NEXT_PUBLIC_SITE_URL`** con el dominio real (canónicas, sitemap, Open Graph, origen fijo del login). Por defecto `https://ulular.mx`.
+   - **Monitoreo de errores** (Sentry o Vercel Observability): no hay ninguno.
+   - **Dependencias con cambio mayor:** Next 16 (3 avisos moderados de Next y uno de su PostCSS interno, solo en build) y Zod 4 (aviso de memoria; mitigado con cuerpos de máx. 8 KB y esquemas sin listas).
+   - Bajo: imágenes JPG sin WebP/AVIF (`next/image`), íconos del header de 40 px (AA pide 24; Apple recomienda 44), correos de la lista demo de staff en el bundle, PIN demo `ulular2026`.
+
 1. **Google Calendar Real (Service Account)**
    - Crear proyecto en Google Cloud Console y habilitar **Google Calendar API**.
    - Crear Service Account y descargar JSON.
-   - Compartir el calendario de `raelvega33@gmail.com` con el email de la Service Account (permiso *"Hacer cambios en eventos"*).
+   - Compartir el calendario de la sala (cuenta del cliente) con el email de la Service Account (permiso *"Hacer cambios en eventos"*).
    - Agregar `GOOGLE_SERVICE_ACCOUNT_EMAIL` y `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` en `.env.local`.
 
 2. **Reseñas Reales de Google Maps**
@@ -86,7 +97,7 @@
 
 4. **Pendientes de la migración a Supabase**
    - **No desplegar sin las variables de Supabase:** en modo demo el acceso admin es solo de cliente (PIN `ulular2026` en el bundle) y cada navegador tiene su agenda.
-   - Anti-spam: hoy solo hay límite de 3 reservas por confirmar por WhatsApp. Falta Cloudflare Turnstile + rate limit por IP en `/api/bookings`.
+   - Anti-spam: límite por IP (5/h y 15/día al reservar; 10/h por IP y 5/h por código al cancelar; 60/min disponibilidad) + Turnstile opcional. Falta poner las llaves de Turnstile y aplicar la 0006.
    - Reseñas de Google (lista curada y configuración) siguen en `localStorage` del admin.
    - Flyers de eventos se guardan como data URL en `events.flyer_url` (máx. 1.5 MB); conviene moverlos a Supabase Storage.
    - Avisos push al panel: hoy solo notificación local; falta Web Push (VAPID) con `push_subscriptions`.
@@ -96,7 +107,7 @@
 5. **Ajustes que aún no tienen efecto**
    - `whatsappNumber` (los links usan `NEXT_PUBLIC_WHATSAPP_NUMBER`) y `googleCalendarId` (el servidor usa `GOOGLE_CALENDAR_ID`). `minHours` ya se valida en el servidor con Supabase.
    - Las dos reservas de ejemplo del modo demo pueden caer el mismo día y traslaparse (depende de la fecha).
-   - La API key de Google Maps capturada en Ajustes solo vive en el `localStorage` del admin: los visitantes nunca ven reseñas en vivo. Usar `GOOGLE_MAPS_API_KEY` en el servidor y dejar de aceptar `?apiKey=` en `/api/reviews/google`.
+   - La API key de Google Maps capturada en Ajustes solo vive en el `localStorage` del admin (sirve para probar con sesión de staff). Para el público: `GOOGLE_MAPS_API_KEY` en el servidor.
 6. **Contrato visual vs. `DESIGN.md`:** el sitio usa acento azul configurable, verde WhatsApp, rojo/verde en estados e íconos de marca a color; `DESIGN.md §10` lo prohíbe. Decidir si se actualiza el contrato o se vuelve a monocromo.
 
 7. **Galería Manual de Coberturas** *(decisión confirmada: manual)*

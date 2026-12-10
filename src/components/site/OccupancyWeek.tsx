@@ -89,7 +89,7 @@ export function OccupancyWeek({
             onClick={onPrev}
             disabled={!canPrev}
             aria-label="Semana anterior"
-            className="w-11 h-11 border border-tolex bg-ink text-bone font-mono-specs disabled:text-smoke disabled:cursor-not-allowed hover:border-bone cursor-pointer"
+            className="ulular-btn-3d w-11 h-11 border border-tolex bg-ink text-bone font-mono-specs disabled:text-smoke disabled:cursor-not-allowed hover:border-bone cursor-pointer"
           >
             ‹
           </button>
@@ -101,7 +101,7 @@ export function OccupancyWeek({
             onClick={onNext}
             disabled={!canNext}
             aria-label="Semana siguiente"
-            className="w-11 h-11 border border-tolex bg-ink text-bone font-mono-specs disabled:text-smoke disabled:cursor-not-allowed hover:border-bone cursor-pointer"
+            className="ulular-btn-3d w-11 h-11 border border-tolex bg-ink text-bone font-mono-specs disabled:text-smoke disabled:cursor-not-allowed hover:border-bone cursor-pointer"
           >
             ›
           </button>
@@ -109,7 +109,7 @@ export function OccupancyWeek({
       </div>
 
       <div
-        role="grid"
+        role="group"
         aria-label={`Horarios de la semana ${weekLabel}`}
         className="grid gap-px bg-tolex border border-tolex"
         style={{ gridTemplateColumns: `2.5rem repeat(${days.length}, minmax(0, 1fr))` }}
@@ -143,7 +143,7 @@ export function OccupancyWeek({
 
         {/* Filas por hora */}
         {hours.map((hour) => (
-          <div key={hour} className="contents" role="row">
+          <div key={hour} className="contents">
             <div className="bg-ink-2 flex items-start justify-end pr-1 pt-0.5 font-mono-specs text-[9px] sm:text-[10px] text-ash">
               {String(hour).padStart(2, "0")}
             </div>
@@ -159,7 +159,6 @@ export function OccupancyWeek({
                   <button
                     key={d.dateStr}
                     type="button"
-                    role="gridcell"
                     aria-label={label}
                     title={label}
                     onClick={() => onSelectCell(d.dateStr, hour)}
@@ -178,7 +177,7 @@ export function OccupancyWeek({
               return (
                 <div
                   key={d.dateStr}
-                  role="gridcell"
+                  role="img"
                   aria-label={label}
                   title={label}
                   className={`h-7 sm:h-8 ${cellClass(state, selected)}`}
@@ -210,7 +209,7 @@ export function OccupancyWeek({
           <span className="w-3.5 h-3.5 border border-tolex bg-ink-2" aria-hidden="true" /> Cerrado
         </li>
       </ul>
-      <p className="font-mono-specs text-[10px] text-smoke">
+      <p className="font-mono-specs text-[10px] text-ash">
         Toca un cuadro libre para elegir ese día y hora. Los lunes solo abrimos con reserva por WhatsApp.
       </p>
     </div>

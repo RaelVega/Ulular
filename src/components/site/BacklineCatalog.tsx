@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDialogKeys } from "@/components/ui/useDialogKeys";
 import {
   BACKLINE_CATEGORIES,
   BACKLINE_ITEMS,
   type BacklineCategory,
   type BacklineItem,
 } from "@/lib/backline-catalog";
+import { BrandIcon } from "@/components/ui/BrandIcon";
+import { Button } from "@/components/ui/Button";
 import { StudioIcon, type StudioIconName } from "@/components/ui/StudioIcon";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
 
@@ -45,6 +48,9 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
   const [activeCategory, setActiveCategory] =
     useState<BacklineCategory>("todos");
   const [selectedItem, setSelectedItem] = useState<BacklineItem | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useDialogKeys(selectedItem !== null, () => setSelectedItem(null), modalRef, closeRef);
 
   const filteredItems = isPreview
     ? BACKLINE_ITEMS.filter((item) => PREVIEW_IDS.includes(item.id))
@@ -72,16 +78,16 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
             </p>
           </div>
 
-          <a
+          <Button
             href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
               "Hola Ulular, me interesa cotizar un paquete de backline o sonorización completa para un evento.",
             )}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent hover:text-accent-contrast transition-colors self-start lg:self-auto shrink-0"
+            variant="secondary"
+            icon={<BrandIcon network="whatsapp" className="w-4 h-4" />}
+            className="self-start lg:self-auto shrink-0"
           >
-            <span>Cotizar paquete o evento completo ↗</span>
-          </a>
+            Cotizar paquete o evento completo
+          </Button>
         </div>
       )}
 
@@ -101,9 +107,9 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-3.5 py-2 font-mono-specs text-xs tracking-[0.1em] uppercase cursor-pointer transition-colors border ${
+                className={`ulular-chip px-3.5 py-2 font-mono-specs text-xs tracking-[0.1em] uppercase cursor-pointer transition-colors border ${
                   active
-                    ? "border-accent bg-accent text-accent-contrast font-semibold"
+                    ? "border-accent bg-accent-fill text-accent-contrast font-semibold"
                     : "border-tolex bg-ink-2/50 text-ash hover:border-smoke hover:text-bone"
                 }`}
               >
@@ -133,9 +139,9 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                   </span>
                 </div>
 
-                <h4 className="mt-1.5 font-display-title text-2xl text-bone leading-tight">
+                <h3 className="mt-1.5 font-display-title text-2xl text-bone leading-tight">
                   {item.name.toLowerCase()}
-                </h4>
+                </h3>
                 <p className="mt-1 font-mono-specs text-xs text-ash">
                   {item.subtitle}
                 </p>
@@ -195,10 +201,17 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                   href={`https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-between px-3.5 py-2.5 border border-tolex bg-ink font-mono-specs text-xs tracking-[0.12em] uppercase text-bone hover:border-accent hover:text-accent transition-colors"
+                  className="ulular-link-arrow group/link inline-flex items-center gap-2 py-1 font-mono-specs text-xs tracking-[0.12em] uppercase text-bone hover:text-accent transition-colors"
                 >
-                  <span>Cotizar este equipo</span>
-                  <span aria-hidden="true">↗</span>
+                  <span className="underline decoration-tolex underline-offset-4 group-hover/link:decoration-accent">
+                    Cotizar este equipo
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="transition-transform group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5"
+                  >
+                    ↗
+                  </span>
                 </a>
               </div>
             </article>
@@ -212,9 +225,9 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
             className="group flex flex-col justify-between gap-8 border-r border-b border-tolex bg-ink-2 p-5 sm:p-6 hover:bg-ink-3 transition-colors"
           >
             <div>
-              <h4 className="font-display-title text-2xl sm:text-3xl text-bone">
+              <h3 className="font-display-title text-2xl sm:text-3xl text-bone">
                 todo el catálogo.
-              </h4>
+              </h3>
               <p className="mt-2 text-sm text-ash">
                 {BACKLINE_ITEMS.length} equipos en renta, además de cajas
                 directas, atriles, cableado e iluminación.
@@ -250,13 +263,13 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                 )}
               </ul>
             </div>
-            <span className="inline-flex items-center justify-between gap-4 border border-accent bg-accent px-5 py-4 text-accent-contrast">
+            <span className="inline-flex items-center justify-between gap-4 border border-tolex bg-ink px-5 py-4 text-bone group-hover:border-accent transition-colors">
               <span className="font-display-title text-xl sm:text-2xl">
                 ver catálogo completo
               </span>
               <span
                 aria-hidden="true"
-                className="text-xl transition-transform group-hover:translate-x-1"
+                className="text-xl text-accent transition-transform group-hover:translate-x-1"
               >
                 →
               </span>
@@ -271,6 +284,7 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
           role="dialog"
           aria-modal="true"
           aria-label={selectedItem.name}
+          ref={modalRef}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
           onClick={() => setSelectedItem(null)}
         >
@@ -283,14 +297,15 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                 <p className="font-mono-specs text-xs uppercase tracking-[0.15em] text-accent">
                   {selectedItem.categoryLabel}
                 </p>
-                <h4 className="font-display-title text-2xl sm:text-3xl text-bone mt-0.5">
+                <h3 className="font-display-title text-2xl sm:text-3xl text-bone mt-0.5">
                   {selectedItem.name.toLowerCase()}
-                </h4>
+                </h3>
               </div>
               <button
+                ref={closeRef}
                 type="button"
                 onClick={() => setSelectedItem(null)}
-                className="border border-tolex bg-ink px-3 py-1.5 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:border-accent cursor-pointer"
+                className="ulular-btn--small border border-tolex bg-ink px-3 py-1.5 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:border-accent cursor-pointer"
               >
                 Cerrar ✕
               </button>
@@ -327,16 +342,14 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                   ) : null}
                 </div>
 
-                <a
+                <Button
                   href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
                     `Hola Ulular, me interesa cotizar en renta de backline: ${selectedItem.name} (${selectedItem.subtitle}).`,
                   )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 bg-accent px-4 py-3 font-mono-specs text-xs font-semibold uppercase tracking-[0.14em] text-accent-contrast hover:opacity-90 transition-opacity"
+                  className="w-full"
                 >
-                  Cotizar por WhatsApp ↗
-                </a>
+                  Cotizar por WhatsApp
+                </Button>
               </div>
             </div>
           </div>

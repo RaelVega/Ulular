@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   title: "Transporte de equipo de audio",
   description:
     "Movemos tu equipo de audio en Querétaro y alrededores: amplificadores, consolas, bocinas e instrumentos en camioneta de caja cerrada. Servicio local y foráneo. Cotiza por WhatsApp.",
+  alternates: { canonical: "/transporte" },
+  openGraph: {
+    images: ["/opengraph-image"], url: "/transporte", title: "Transporte de equipo de audio · Ulular Sala de Ensayo", description:
+    "Movemos tu equipo de audio en Querétaro y alrededores: amplificadores, consolas, bocinas e instrumentos en camioneta de caja cerrada. Servicio local y foráneo. Cotiza por WhatsApp." },
 };
 
 const QUOTE_URL = buildTransportQuoteWhatsAppUrl();
@@ -115,14 +119,11 @@ function QuoteButton({ className = "" }: { className?: string }) {
   return (
     <Button
       href={QUOTE_URL}
-      variant="ghost"
+      icon={<WhatsAppGlyph />}
       aria-label={`Cotiza por WhatsApp al ${TRANSPORT_WHATSAPP_DISPLAY}`}
       className={className}
     >
-      <span className="inline-flex items-center gap-3">
-        <WhatsAppGlyph />
-        Cotiza por WhatsApp
-      </span>
+      Cotiza por WhatsApp
     </Button>
   );
 }
