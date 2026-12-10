@@ -87,7 +87,8 @@ export default function PrivacidadPage() {
             No compartimos tus datos con terceros para sus propios fines. Para operar el sitio
             usamos proveedores que los tratan solo por nuestra cuenta: alojamiento y base de datos
             (Supabase y Vercel), calendario de reservas (Google Calendar), verificación anti-robots
-            (Cloudflare Turnstile) y mensajería (WhatsApp). Algunos de estos servicios guardan
+            (Cloudflare Turnstile), mensajería (WhatsApp) y reporte de errores técnicos del sitio
+            (Sentry, que no recibe tu nombre, teléfono ni correo). Algunos de estos servicios guardan
             información fuera de México. Solo entregaríamos datos a una autoridad cuando la ley lo
             exija.
           </p>

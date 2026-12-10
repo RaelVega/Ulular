@@ -1,7 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
+
 /** Último recurso: el layout raíz falló. Sin dependencias para que siempre cargue. */
-export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    // Carga diferida: Sentry no pesa en las páginas que no fallan.
+    void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error));
+  }, [error]);
   return (
     <html lang="es-MX">
       <body style={{ margin: 0, background: "#0a0a0a", color: "#f2efe8", fontFamily: "system-ui, sans-serif" }}>

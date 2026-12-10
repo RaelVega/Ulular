@@ -23,6 +23,8 @@ const csp = [
     "connect-src 'self'",
     supabaseHost && `https://${supabaseHost} wss://${supabaseHost}`,
     "https://challenges.cloudflare.com",
+    // Sentry (monitoreo de errores), solo para enviar reportes.
+    "https://*.ingest.sentry.io https://*.ingest.us.sentry.io",
     // En desarrollo (localhost y celular en la red local): recarga en caliente.
     isDev && "ws: http:",
   ]

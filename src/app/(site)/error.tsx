@@ -15,6 +15,7 @@ export default function SiteError({
   useEffect(() => {
     // Queda en los logs del navegador / del proveedor de monitoreo.
     console.error("[sitio] error inesperado", error.digest ?? "", error);
+    void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error));
   }, [error]);
 
   return (
