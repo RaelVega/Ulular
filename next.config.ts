@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+// Solo el sitio lanzado se indexa (NEXT_PUBLIC_SITE_INDEXABLE=true); las
+// versiones de prueba mandan X-Robots-Tag: noindex en todas las páginas.
+const indexable = process.env.NEXT_PUBLIC_SITE_INDEXABLE === "true";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseHost = supabaseUrl ? new URL(supabaseUrl).host : "";
 
@@ -59,6 +62,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      ...(indexable
+        ? []
+        : [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]),
       {
         // Fotos de /public: un día en caché y una semana sirviendo la vieja
         // mientras se revalida (los nombres no llevan hash).

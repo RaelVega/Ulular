@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   computeReviewStats,
-  DEFAULT_GOOGLE_REVIEWS,
+  dedupeReviews,
+  reviewRowToGoogleReview,
   sortReviewsByRatingAndRecency,
   type GoogleReview,
 } from "../reviews-store";
@@ -43,9 +44,33 @@ describe("reviews-store", () => {
   });
 
   it("calcula el promedio y conteo de 5 estrellas correctamente", () => {
-    const stats = computeReviewStats(DEFAULT_GOOGLE_REVIEWS);
-    expect(stats.totalReviews).toBeGreaterThanOrEqual(5);
-    expect(stats.fiveStarCount).toBeGreaterThanOrEqual(4);
-    expect(stats.averageRating).toBeGreaterThanOrEqual(4.5);
+    const base = { relativeTimeLabel: "", publishedAt: "2026-10-01", verifiedGoogle: true };
+    const stats = computeReviewStats([
+      { ...base, id: "a", authorName: "A", rating: 5, text: "x" },
+      { ...base, id: "b", authorName: "B", rating: 5, text: "y" },
+      { ...base, id: "c", authorName: "C", rating: 4, text: "z" },
+    ]);
+    expect(stats.totalReviews).toBe(3);
+    expect(stats.fiveStarCount).toBe(2);
+    expect(stats.averageRating).toBe(4.7);
+  });
+
+  it("sin reseñas no inventa un promedio", () => {
+    expect(computeReviewStats([]).averageRating).toBe(0);
+  });
+
+  it("convierte una fila de la BD y descarta repetidas", () => {
+    const r = reviewRowToGoogleReview({
+      id: "1",
+      author_name: "Ana",
+      author_role: null,
+      rating: 7,
+      body: "Muy buena sala",
+      published_at: "2026-11-01",
+      relative_time_label: null,
+      source_url: null,
+    });
+    expect(r.rating).toBe(5);
+    expect(dedupeReviews([r, { ...r, id: "2" }])).toHaveLength(1);
   });
 });

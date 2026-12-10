@@ -53,6 +53,15 @@ import {
   ulularEventToEventRow,
 } from "./mappers";
 import type { DataResult } from "./public";
+import {
+  loadStoredGoogleReviews,
+  REVIEW_AUTHOR_MAX,
+  REVIEW_TEXT_MAX,
+  reviewRowToGoogleReview,
+  saveStoredGoogleReviews,
+  type GoogleReview,
+  type ReviewRow,
+} from "../reviews-store";
 
 function emit(name: string) {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(name));
@@ -362,6 +371,27 @@ export async function addStaffMember(member: {
   return { ok: true };
 }
 
+/** Cambia el rol de alguien del equipo (la RLS solo lo permite a superadmin/developer). */
+export async function updateStaffRole(email: string, role: StaffRole): Promise<DataResult<object>> {
+  const target = email.trim().toLowerCase();
+  if (!isSupabaseConfigured()) {
+    saveStoredStaffList(
+      loadStoredStaffList().map((s) => (s.email.toLowerCase() === target ? { ...s, role } : s)),
+    );
+    return { ok: true };
+  }
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("staff_members")
+    .update({ role })
+    .eq("email", target)
+    .select("email");
+  if (error) return { ok: false, error: errorMessage(error, "No se pudo cambiar el rol.") };
+  if (!data?.length) return { ok: false, error: "Tu rol no puede cambiar el de esta persona." };
+  emit("ulular-staff-updated");
+  return { ok: true };
+}
+
 export async function removeStaffMember(email: string): Promise<DataResult<object>> {
   const target = email.trim().toLowerCase();
   if (!isSupabaseConfigured()) {
@@ -377,6 +407,87 @@ export async function removeStaffMember(email: string): Promise<DataResult<objec
   if (error) return { ok: false, error: errorMessage(error, "No se pudo quitar.") };
   if (!data?.length) return { ok: false, error: "Tu rol no puede quitar a esta persona." };
   emit("ulular-staff-updated");
+  return { ok: true };
+}
+
+// ─── Reseñas (tabla `reviews`, migración 0007) ──────────────────────────────
+
+export async function listAdminReviews(): Promise<GoogleReview[]> {
+  if (!isSupabaseConfigured()) return loadStoredGoogleReviews();
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("id,author_name,author_role,rating,body,published_at,relative_time_label,source_url")
+    .order("rating", { ascending: false })
+    .order("published_at", { ascending: false });
+  if (error) {
+    throw new Error(
+      /reviews/.test(error.message) && /exist|schema cache/.test(error.message)
+        ? "Falta aplicar la migración 0007 (tabla de reseñas) en Supabase."
+        : error.message,
+    );
+  }
+  return ((data ?? []) as ReviewRow[]).map(reviewRowToGoogleReview);
+}
+
+export async function addReview(input: {
+  authorName: string;
+  rating: GoogleReview["rating"];
+  text: string;
+  publishedAt: string;
+  relativeTimeLabel: string;
+  sourceUrl?: string;
+}): Promise<DataResult<object>> {
+  const authorName = input.authorName.trim().slice(0, REVIEW_AUTHOR_MAX);
+  const text = input.text.trim().slice(0, REVIEW_TEXT_MAX);
+  if (!authorName || !text) {
+    return { ok: false, error: "Escribe el nombre del autor y el texto de la reseña." };
+  }
+  const sourceUrl = input.sourceUrl?.trim();
+  if (sourceUrl && !/^https:\/\//.test(sourceUrl)) {
+    return { ok: false, error: "El enlace de la reseña debe empezar con https://" };
+  }
+  if (!isSupabaseConfigured()) {
+    saveStoredGoogleReviews([
+      {
+        id: `rev-${Date.now()}`,
+        authorName,
+        authorRole: "Reseña en Google Maps",
+        rating: input.rating,
+        text,
+        publishedAt: input.publishedAt,
+        relativeTimeLabel: input.relativeTimeLabel.trim(),
+        sourceUrl: sourceUrl || undefined,
+        verifiedGoogle: true,
+      },
+      ...loadStoredGoogleReviews(),
+    ]);
+    return { ok: true };
+  }
+  const supabase = createSupabaseBrowserClient();
+  const { error } = await supabase.from("reviews").insert({
+    author_name: authorName,
+    rating: input.rating,
+    body: text,
+    published_at: input.publishedAt,
+    relative_time_label: input.relativeTimeLabel.trim().slice(0, 40) || null,
+    source_url: sourceUrl || null,
+  });
+  if (error) return { ok: false, error: errorMessage(error, "No se pudo guardar la reseña (¿tu rol lo permite?).") };
+  emit("ulular-reviews-updated");
+  return { ok: true };
+}
+
+export async function deleteReview(id: string): Promise<DataResult<object>> {
+  if (!isSupabaseConfigured()) {
+    saveStoredGoogleReviews(loadStoredGoogleReviews().filter((r) => r.id !== id));
+    return { ok: true };
+  }
+  const supabase = createSupabaseBrowserClient();
+  const { data, error } = await supabase.from("reviews").delete().eq("id", id).select("id");
+  if (error) return { ok: false, error: errorMessage(error, "No se pudo borrar la reseña.") };
+  if (!data?.length) return { ok: false, error: "Tu rol no puede borrar reseñas." };
+  emit("ulular-reviews-updated");
   return { ok: true };
 }
 

@@ -20,9 +20,14 @@ import {
 } from "@/components/admin/ui";
 import { StudioIcon } from "@/components/ui/StudioIcon";
 
+/** Fecha de hoy en Querétaro (YYYY-MM-DD), para que el formulario no traiga una fecha pasada. */
+function todayInQueretaro(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+}
+
 const EMPTY_FORM: Omit<UlularEvent, "id"> = {
   title: "",
-  date: "2026-11-14",
+  date: "",
   time: "20:00",
   venue: "Ulular Napule Pizza",
   tag: "Tocada",
@@ -37,16 +42,20 @@ const EMPTY_FORM: Omit<UlularEvent, "id"> = {
 export default function AdminEventosPage() {
   const [events, setEvents] = useState<UlularEvent[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<Omit<UlularEvent, "id">>(EMPTY_FORM);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [form, setForm] = useState<Omit<UlularEvent, "id">>(() => ({ ...EMPTY_FORM, date: todayInQueretaro() }));
+  // ok = mensaje de éxito (lleva ✓); si no, es un aviso de error.
+  const [feedback, setFeedbackState] = useState<{ ok: boolean; text: string } | null>(null);
+  const setFeedback = (text: string | null, ok = false) =>
+    setFeedbackState(text === null ? null : { ok, text });
 
   const reload = () => {
     listAdminEvents()
       .then(setEvents)
       .catch((err: unknown) =>
-        setFeedback(
-          err instanceof Error ? err.message : "No se pudieron cargar los eventos.",
-        ),
+        setFeedbackState({
+          ok: false,
+          text: err instanceof Error ? err.message : "No se pudieron cargar los eventos.",
+        }),
       );
   };
 
@@ -97,11 +106,12 @@ export default function AdminEventosPage() {
     }
     reload();
     setEditingId(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, date: todayInQueretaro() });
     setFeedback(
       editingId
         ? "Evento actualizado. Ya se refleja en la página."
         : "Evento agregado. Ya se refleja en la página.",
+      true,
     );
   };
 
@@ -121,6 +131,14 @@ export default function AdminEventosPage() {
   };
 
   const handleDelete = async (id: string) => {
+    const target = events.find((e) => e.id === id);
+    if (
+      !window.confirm(
+        `¿Borrar el evento «${target?.title ?? "sin título"}»? Ya no se mostrará en el sitio.`,
+      )
+    ) {
+      return;
+    }
     const res = await deleteEvent(id);
     if (!res.ok) {
       setFeedback(res.error);
@@ -129,9 +147,9 @@ export default function AdminEventosPage() {
     reload();
     if (editingId === id) {
       setEditingId(null);
-      setForm(EMPTY_FORM);
+      setForm({ ...EMPTY_FORM, date: todayInQueretaro() });
     }
-    setFeedback("Evento eliminado.");
+    setFeedback("Evento eliminado.", true);
   };
 
   const handleResetDemo = async () => {
@@ -142,8 +160,8 @@ export default function AdminEventosPage() {
     }
     reload();
     setEditingId(null);
-    setForm(EMPTY_FORM);
-    setFeedback("Se cargaron los eventos de ejemplo.");
+    setForm({ ...EMPTY_FORM, date: todayInQueretaro() });
+    setFeedback("Se cargaron los eventos de ejemplo.", true);
   };
 
   const { upcoming, past } = splitEventsByDate(events);
@@ -176,7 +194,7 @@ export default function AdminEventosPage() {
                 type="button"
                 onClick={() => {
                   setEditingId(null);
-                  setForm(EMPTY_FORM);
+                  setForm({ ...EMPTY_FORM, date: todayInQueretaro() });
                 }}
                 className="font-mono-specs text-xs text-ash underline cursor-pointer"
               >
@@ -340,8 +358,13 @@ export default function AdminEventosPage() {
           </div>
 
           {feedback && (
-            <p className="font-mono-specs text-xs border-l-2 border-bone pl-3 py-1 text-bone">
-              ✓ {feedback}
+            <p
+              role={feedback.ok ? "status" : "alert"}
+              className={`font-mono-specs text-xs border-l-2 pl-3 py-1 text-bone ${
+                feedback.ok ? "border-bone" : "border-danger border-dashed"
+              }`}
+            >
+              {feedback.ok ? "✓" : "▪"} {feedback.text}
             </p>
           )}
 

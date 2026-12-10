@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { SOCIAL_LINKS } from "@/lib/constants";
 import {
-  DEFAULT_GOOGLE_REVIEWS,
-  DEFAULT_GOOGLE_REVIEWS_CONFIG,
+  dedupeReviews,
+  reviewRowToGoogleReview,
   sortReviewsByRatingAndRecency,
   type GoogleReview,
+  type ReviewRow,
+  type ReviewsPayload,
 } from "@/lib/reviews-store";
 import { getRequestStaffRole } from "@/lib/server/api-helpers";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
@@ -32,6 +35,81 @@ interface GooglePlacesV1Response {
   reviews?: GooglePlacesV1Review[];
 }
 
+/** Reseñas cargadas a mano por la sala (tabla `reviews`, lectura pública). */
+async function fetchManualReviews(): Promise<GoogleReview[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return [];
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/reviews?select=id,author_name,author_role,rating,body,published_at,relative_time_label,source_url&order=rating.desc,published_at.desc&limit=60`,
+      {
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        next: { revalidate: 300, tags: ["reviews"] },
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    if (!res.ok) return [];
+    const rows = (await res.json()) as ReviewRow[];
+    return Array.isArray(rows) ? rows.map(reviewRowToGoogleReview) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Reseñas en vivo de Google Places (New). null si no hay clave o falla. */
+async function fetchPlacesReviews(
+  apiKey: string,
+  placeId: string,
+): Promise<{ reviews: GoogleReview[]; rating?: number; total?: number; mapsUrl?: string } | null> {
+  const fieldMask = "id,displayName,rating,userRatingCount,googleMapsUri,reviews";
+  let place: GooglePlacesV1Response | null = null;
+  if (placeId.startsWith("ChIJ")) {
+    const res = await fetch(
+      `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=es-MX`,
+      {
+        headers: { "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": fieldMask },
+        next: { revalidate: 86400 },
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+    if (res.ok) place = (await res.json()) as GooglePlacesV1Response;
+  }
+  if (!place) {
+    const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": apiKey,
+        "X-Goog-FieldMask": fieldMask.split(",").map((f) => `places.${f}`).join(","),
+      },
+      body: JSON.stringify({
+        textQuery: "Ulular sala de ensayo, C. Primavera 32B, Centro, Santiago de Querétaro",
+        languageCode: "es-MX",
+      }),
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.ok) place = ((await res.json()) as { places?: GooglePlacesV1Response[] }).places?.[0] ?? null;
+  }
+  if (!place) return null;
+
+  const reviews: GoogleReview[] = (place.reviews ?? [])
+    .filter((rev) => (rev.text?.text || rev.originalText?.text) && rev.authorAttribution?.displayName)
+    .map((rev, idx) => ({
+      id: rev.name || `gplaces-rev-${idx}`,
+      authorName: rev.authorAttribution!.displayName!,
+      authorRole: "Reseña en Google Maps",
+      rating: Math.min(5, Math.max(1, Math.round(rev.rating ?? 5))) as GoogleReview["rating"],
+      text: (rev.text?.text || rev.originalText?.text)!,
+      publishedAt: rev.publishTime || "",
+      relativeTimeLabel: rev.relativePublishTimeDescription || "",
+      sourceUrl: rev.googleMapsUri || place?.googleMapsUri,
+      verifiedGoogle: true,
+    }));
+  return { reviews, rating: place.rating, total: place.userRatingCount, mapsUrl: place.googleMapsUri };
+}
+
 export async function GET(request: Request) {
   const rl = await rateLimit(`reviews:${clientIp(request)}`, 30, 60);
   if (!rl.ok) return tooManyRequests(rl.retryAfter);
@@ -41,138 +119,38 @@ export async function GET(request: Request) {
   // siempre usa los del servidor (evita gastar la key con lugares ajenos).
   const wantsOverride = searchParams.has("apiKey") || searchParams.has("placeId");
   const canOverride = wantsOverride && (await getRequestStaffRole()) !== null;
-  const queryKey = canOverride ? searchParams.get("apiKey")?.trim() : undefined;
-  const queryPlaceId = canOverride ? searchParams.get("placeId")?.trim() : undefined;
+  const apiKey =
+    (canOverride ? searchParams.get("apiKey")?.trim() : "") || process.env.GOOGLE_MAPS_API_KEY || "";
+  const placeId =
+    (canOverride ? searchParams.get("placeId")?.trim() : "") || process.env.GOOGLE_MAPS_PLACE_ID || "";
 
-  const apiKey = queryKey || process.env.GOOGLE_MAPS_API_KEY || "";
-  const placeId = queryPlaceId || process.env.GOOGLE_MAPS_PLACE_ID || "";
+  const manual = await fetchManualReviews();
+  let payload: ReviewsPayload = {
+    mode: "manual",
+    reviews: sortReviewsByRatingAndRecency(manual),
+    mapsUrl: SOCIAL_LINKS.maps,
+  };
 
-  if (!apiKey) {
-    const sorted = sortReviewsByRatingAndRecency(DEFAULT_GOOGLE_REVIEWS);
-    return NextResponse.json({
-      mode: "curated",
-      configured: false,
-      placeName: "Ulular Sala de Ensayo",
-      kgmid: DEFAULT_GOOGLE_REVIEWS_CONFIG.kgmid,
-      mapsUrl: DEFAULT_GOOGLE_REVIEWS_CONFIG.mapsUrl,
-      reviews: sorted,
-    });
-  }
-
-  try {
-    let placeData: GooglePlacesV1Response | null = null;
-
-    // 1. Si hay un Place ID real de Google Maps (empieza con ChIJ...), consultarlo directo
-    if (placeId && placeId.startsWith("ChIJ") && !placeId.includes("Ulular")) {
-      const detailsRes = await fetch(
-        `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=es-MX`,
-        {
-          headers: {
-            "X-Goog-Api-Key": apiKey,
-            "X-Goog-FieldMask":
-              "id,displayName,rating,userRatingCount,googleMapsUri,reviews",
-          },
-          next: { revalidate: 86400 },
-        },
-      );
-      if (detailsRes.ok) {
-        placeData = (await detailsRes.json()) as GooglePlacesV1Response;
-      }
-    }
-
-    // 2. Si no se tiene el Place ID exacto, resolverlo automáticamente con Text Search de Places API (New)
-    if (!placeData) {
-      const searchRes = await fetch(
-        "https://places.googleapis.com/v1/places:searchText",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Goog-Api-Key": apiKey,
-            "X-Goog-FieldMask":
-              "places.id,places.displayName,places.rating,places.userRatingCount,places.googleMapsUri,places.reviews",
-          },
-          body: JSON.stringify({
-            textQuery:
-              "Ulular sala de ensayo, C. Primavera 32B, Centro, Santiago de Querétaro",
-            languageCode: "es-MX",
-          }),
-          next: { revalidate: 86400 },
-        },
-      );
-
-      if (searchRes.ok) {
-        const searchJson = (await searchRes.json()) as {
-          places?: GooglePlacesV1Response[];
+  if (apiKey) {
+    try {
+      const live = await fetchPlacesReviews(apiKey, placeId);
+      if (live) {
+        payload = {
+          mode: "live",
+          reviews: sortReviewsByRatingAndRecency(dedupeReviews([...live.reviews, ...manual])),
+          liveRating: live.rating,
+          liveTotalRatings: live.total,
+          mapsUrl: live.mapsUrl || SOCIAL_LINKS.maps,
         };
-        placeData = searchJson.places?.[0] ?? null;
       }
+    } catch {
+      // Si Google falla, quedan las reseñas cargadas por la sala.
     }
-
-    if (!placeData || !Array.isArray(placeData.reviews)) {
-      const sorted = sortReviewsByRatingAndRecency(DEFAULT_GOOGLE_REVIEWS);
-      return NextResponse.json({
-        mode: "curated_fallback",
-        configured: true,
-        placeName: "Ulular Sala de Ensayo",
-        kgmid: DEFAULT_GOOGLE_REVIEWS_CONFIG.kgmid,
-        mapsUrl: DEFAULT_GOOGLE_REVIEWS_CONFIG.mapsUrl,
-        reviews: sorted,
-      });
-    }
-
-    const mapped: GoogleReview[] = placeData.reviews.map((rev, idx) => {
-      const rawRating = Math.round(rev.rating ?? 5);
-      const safeRating = Math.min(5, Math.max(1, rawRating)) as
-        | 1
-        | 2
-        | 3
-        | 4
-        | 5;
-      return {
-        id: rev.name || `gplaces-rev-${idx}`,
-        authorName: rev.authorAttribution?.displayName || "Músico Verificado",
-        authorRole: "Reseña en vivo · Google Maps API",
-        rating: safeRating,
-        text:
-          rev.text?.text ||
-          rev.originalText?.text ||
-          "Excelente experiencia en Ulular Sala de Ensayo.",
-        publishedAt: rev.publishTime || new Date().toISOString(),
-        relativeTimeLabel:
-          rev.relativePublishTimeDescription || "Reciente en Google Maps",
-        sourceUrl:
-          rev.googleMapsUri ||
-          placeData?.googleMapsUri ||
-          DEFAULT_GOOGLE_REVIEWS_CONFIG.mapsUrl,
-        verifiedGoogle: true,
-      };
-    });
-
-    const sorted = sortReviewsByRatingAndRecency(
-      mapped.length > 0 ? mapped : DEFAULT_GOOGLE_REVIEWS,
-    );
-
-    return NextResponse.json({
-      mode: "google_places_live",
-      configured: true,
-      placeId: placeData.id,
-      placeName: placeData.displayName?.text || "Ulular Sala de Ensayo",
-      liveRating: placeData.rating,
-      liveTotalRatings: placeData.userRatingCount,
-      mapsUrl:
-        placeData.googleMapsUri || DEFAULT_GOOGLE_REVIEWS_CONFIG.mapsUrl,
-      reviews: sorted,
-    });
-  } catch {
-    const sorted = sortReviewsByRatingAndRecency(DEFAULT_GOOGLE_REVIEWS);
-    return NextResponse.json({
-      mode: "curated_fallback",
-      configured: false,
-      placeName: "Ulular Sala de Ensayo",
-      kgmid: DEFAULT_GOOGLE_REVIEWS_CONFIG.kgmid,
-      mapsUrl: DEFAULT_GOOGLE_REVIEWS_CONFIG.mapsUrl,
-      reviews: sorted,
-    });
   }
+
+  return NextResponse.json(payload, {
+    headers: wantsOverride
+      ? { "Cache-Control": "private, no-store" }
+      : { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" },
+  });
 }

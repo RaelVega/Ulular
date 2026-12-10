@@ -9,6 +9,8 @@ import { ScheduleEq } from "@/components/site/ScheduleEq";
 import { PizzaFlyer } from "@/components/site/PizzaFlyer";
 import { EventsSection } from "@/components/site/EventsSection";
 import { fetchPublicEventsServer } from "@/lib/data/events-server";
+import { fetchPublicSettingsServer } from "@/lib/data/settings-server";
+import { buildScheduleDisplay } from "@/lib/schedule";
 import { SocialsSection } from "@/components/site/SocialsSection";
 import { BacklineCatalog } from "@/components/site/BacklineCatalog";
 import { LiveSessionsGallery } from "@/components/site/LiveSessionsGallery";
@@ -18,7 +20,6 @@ import {
   ADDRESS,
   BOOKING_RULES,
   DEFAULT_PRICE_PER_HOUR,
-  SCHEDULE_DISPLAY,
   SOCIAL_LINKS,
   WHATSAPP_DISPLAY,
 } from "@/lib/constants";
@@ -127,6 +128,9 @@ const HERO_SOCIALS: {
   },
 ];
 
+// Se reemplaza por el precio guardado en el panel (ver HomePage).
+const PRICE_BADGE = "$150 LA HORA";
+
 const SERVICE_MODULES: {
   icon: StudioIconName;
   badge: string;
@@ -139,7 +143,7 @@ const SERVICE_MODULES: {
 }[] = [
   {
     icon: "drums",
-    badge: "$150 LA HORA",
+    badge: PRICE_BADGE,
     title: "sala de ensayo & maquetación",
     meta: "Backline incluido · Hasta 4 micrófonos · A/C · Recorrido 360°",
     summary:
@@ -261,7 +265,14 @@ const SERVICE_MODULES: {
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const events = await fetchPublicEventsServer();
+  const [events, settings] = await Promise.all([
+    fetchPublicEventsServer(),
+    fetchPublicSettingsServer(),
+  ]);
+  const schedule = buildScheduleDisplay(settings.openHours);
+  const serviceModules = SERVICE_MODULES.map((m) =>
+    m.badge === PRICE_BADGE ? { ...m, badge: `$${settings.pricePerHour} LA HORA` } : m,
+  );
   return (
     <>
       {/* HERO RESPONSIVE: Centrado en celular/iPad (<1024px) · Dividido en desktop (>=1024px) */}
@@ -439,7 +450,7 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 border-t border-l border-tolex">
-            {SERVICE_MODULES.map((srv) => (
+            {serviceModules.map((srv) => (
               <article
                 key={srv.title}
                 className="group relative border-r border-b border-tolex bg-ink-2/40 hover:bg-ink-2 p-7 sm:p-10 flex flex-col justify-between gap-8 transition-colors md:odd:last:col-span-2"
@@ -520,7 +531,7 @@ export default async function HomePage() {
               </h2>
             </div>
 
-            <ScheduleEq />
+            <ScheduleEq rows={schedule} />
 
             {/* Callout moderno para cualquier horario especial (no solo lunes) */}
             <div className="border-l-2 border-accent bg-ink p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -555,7 +566,7 @@ export default async function HomePage() {
 
               </div>
               <div className="divide-y divide-tolex">
-                {SCHEDULE_DISPLAY.map((d) => (
+                {schedule.map((d) => (
                   <div
                     key={d.key}
                     className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-ink-2/60 transition-colors"

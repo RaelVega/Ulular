@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { SCHEDULE_DISPLAY } from "@/lib/constants";
+import { SCHEDULE_DISPLAY, type ScheduleDisplayRow } from "@/lib/constants";
 
 /**
  * A10 · Ecualizador de horario: barras verticales por día cuya altura
  * representa las horas abiertas; se llenan al entrar en viewport (DESIGN.md §4).
  */
-export function ScheduleEq() {
+export function ScheduleEq({ rows = SCHEDULE_DISPLAY }: { rows?: ScheduleDisplayRow[] }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
 
@@ -32,7 +32,7 @@ export function ScheduleEq() {
       className="grid grid-cols-7 gap-2 sm:gap-3 items-end h-[220px] w-full max-w-xl font-mono-specs"
       aria-label="Gráfica de horarios de apertura por día"
     >
-      {SCHEDULE_DISPLAY.map((day) => (
+      {rows.map((day) => (
         <div
           key={day.key}
           className="flex flex-col items-center justify-end gap-2 h-full"

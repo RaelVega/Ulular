@@ -550,7 +550,14 @@ export default function AdminReservasPage() {
                         </strong>
                         <span className="text-ash truncate">{bl.reason}</span>
                       </span>
-                      <AdminButton variant="quiet" onClick={() => runRemoveBlackout(bl.id)}>
+                      <AdminButton
+                        variant="quiet"
+                        onClick={() => {
+                          if (window.confirm("¿Quitar este bloqueo? El horario quedará disponible.")) {
+                            runRemoveBlackout(bl.id);
+                          }
+                        }}
+                      >
                         Quitar
                       </AdminButton>
                     </li>
@@ -818,9 +825,15 @@ export default function AdminReservasPage() {
                     {(b.status === "pending" || b.status === "confirmed") && (
                       <button
                         type="button"
-                        onClick={() =>
-                          runUpdate(b.id, { status: "cancelled" })
-                        }
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `¿Cancelar el ensayo de ${b.band_name}? El horario quedará libre.`,
+                            )
+                          ) {
+                            runUpdate(b.id, { status: "cancelled" });
+                          }
+                        }}
                         className="border border-tolex bg-ink px-3 py-2 font-mono-specs text-xs uppercase text-ash hover:border-bone hover:text-bone cursor-pointer"
                       >
                         Cancelar

@@ -54,3 +54,41 @@ describe("validación del formulario de reserva", () => {
     expect(bookingFormSchema.safeParse({ ...valid, bandName: "Los Pájaros 🎸" }).success).toBe(true);
   });
 });
+
+import { buildScheduleDisplay } from "../schedule";
+import { DEFAULT_OPEN_HOURS } from "../constants";
+import { operationalToSettingsPatch } from "../data/mappers";
+import { DEFAULT_OPERATIONAL_SETTINGS } from "../bookings-store";
+
+describe("horario público desde los ajustes", () => {
+  it("reproduce el horario actual", () => {
+    const rows = buildScheduleDisplay(DEFAULT_OPEN_HOURS);
+    const tue = rows.find((r) => r.key === "tue")!;
+    const sat = rows.find((r) => r.key === "sat")!;
+    const mon = rows.find((r) => r.key === "mon")!;
+    expect(tue.hoursLabel).toBe("17:00 — 23:00");
+    expect(tue.eqPercent).toBe(50);
+    expect(sat.eqPercent).toBe(100);
+    expect(mon.byAppointmentOnly).toBe(true);
+    expect(mon.hoursLabel).toBe("Solo con reserva anticipada");
+  });
+
+  it("refleja un día que se abre o se cierra", () => {
+    const rows = buildScheduleDisplay({ ...DEFAULT_OPEN_HOURS, mon: [["10:00", "14:00"]], sun: [] });
+    expect(rows.find((r) => r.key === "mon")!.hoursLabel).toBe("10:00 — 14:00");
+    expect(rows.find((r) => r.key === "sun")!.byAppointmentOnly).toBe(true);
+  });
+});
+
+describe("lo que guarda el panel", () => {
+  it("incluye horario y días de anticipación, y no toca el ID del calendario", () => {
+    const patch = operationalToSettingsPatch({
+      ...DEFAULT_OPERATIONAL_SETTINGS,
+      openHours: DEFAULT_OPEN_HOURS,
+      maxDaysAhead: 90,
+    });
+    expect(patch.open_hours).toEqual(DEFAULT_OPEN_HOURS);
+    expect(patch.max_days_ahead).toBe(90);
+    expect("google_calendar_id" in patch).toBe(false);
+  });
+});

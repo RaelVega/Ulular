@@ -16,7 +16,8 @@ import {
 import { loadStoredEvents, loadStoredSocialLinks } from "../events-store";
 import { createSupabaseBrowserClient } from "../supabase/client";
 import { isSupabaseConfigured } from "../supabase/config";
-import type { BookingRow, EventRow } from "../supabase/types";
+import { PUBLIC_SETTINGS_COLUMNS } from "./public-columns";
+import type { BookingRow, EventRow, SettingsRow } from "../supabase/types";
 import {
   DEFAULT_SITE_SETTINGS,
   eventRowToUlularEvent,
@@ -47,6 +48,7 @@ async function readJson<T>(res: Response): Promise<T | null> {
   }
 }
 
+
 export async function fetchSiteSettings(): Promise<SiteSettings> {
   if (!isSupabaseConfigured()) {
     return {
@@ -59,11 +61,11 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
     const supabase = createSupabaseBrowserClient();
     const { data, error } = await supabase
       .from("settings")
-      .select("*")
+      .select(PUBLIC_SETTINGS_COLUMNS)
       .eq("id", 1)
       .maybeSingle();
     if (error) throw error;
-    return settingsRowToSiteSettings(data);
+    return settingsRowToSiteSettings(data as Partial<SettingsRow> | null);
   } catch {
     return DEFAULT_SITE_SETTINGS;
   }

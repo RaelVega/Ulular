@@ -4,6 +4,7 @@ import {
   DEFAULT_PENDING_TTL_HOURS,
   DEFAULT_PRICE_PER_HOUR,
   WHATSAPP_NUMBER,
+  type OpenHoursMap,
 } from "./constants";
 import {
   buildQueretaroIso,
@@ -34,6 +35,10 @@ export interface OperationalSettings {
   whatsappNumber: string;
   googleCalendarId: string;
   adminAccessPin: string;
+  /** Horario de apertura por día (vacío = solo con reserva anticipada). */
+  openHours?: OpenHoursMap;
+  /** Hasta cuántos días adelante se puede reservar en línea. */
+  maxDaysAhead?: number;
 }
 
 export const DEFAULT_OPERATIONAL_SETTINGS: OperationalSettings = {

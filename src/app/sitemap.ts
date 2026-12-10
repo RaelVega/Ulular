@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/eventos", priority: 0.8, changeFrequency: "weekly" },
     { path: "/live-sessions", priority: 0.7, changeFrequency: "monthly" },
     { path: "/transporte", priority: 0.7, changeFrequency: "monthly" },
+    { path: "/privacidad", priority: 0.2, changeFrequency: "monthly" },
   ];
   const lastModified = new Date();
   return pages.map((p) => ({

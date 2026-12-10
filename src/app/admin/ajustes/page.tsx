@@ -13,25 +13,28 @@ import {
   type OperationalSettings,
   type StaffMember,
 } from "@/lib/bookings-store";
-import { SOCIAL_LINKS, type SocialLinksConfig } from "@/lib/constants";
+import {
+  DEFAULT_MAX_DAYS_AHEAD,
+  DEFAULT_OPEN_HOURS,
+  SCHEDULE_DISPLAY,
+  SOCIAL_LINKS,
+  type DayKey,
+  type SocialLinksConfig,
+} from "@/lib/constants";
 import {
   addStaffMember,
   listStaff,
   loadAdminSettings,
+  addReview,
+  deleteReview,
+  listAdminReviews,
   removeStaffMember,
+  updateStaffRole,
   saveAdminSettings,
 } from "@/lib/data/admin";
 import { resolveAdminAuth } from "@/lib/data/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import {
-  DEFAULT_GOOGLE_REVIEWS_CONFIG,
-  loadGoogleReviewsConfig,
-  loadStoredGoogleReviews,
-  saveGoogleReviewsConfig,
-  saveStoredGoogleReviews,
-  type GoogleReview,
-  type GoogleReviewsConfig,
-} from "@/lib/reviews-store";
+import { type GoogleReview } from "@/lib/reviews-store";
 import {
   AdminButton,
   AdminLinkButton,
@@ -49,14 +52,16 @@ export default function AdminAjustesPage() {
   const [newStaffEmail, setNewStaffEmail] = useState("");
   const [newStaffName, setNewStaffName] = useState("");
   const [newStaffRole, setNewStaffRole] = useState<StaffRole>("admin");
-  const [reviewsConfig, setReviewsConfig] = useState<GoogleReviewsConfig>(
-    DEFAULT_GOOGLE_REVIEWS_CONFIG,
-  );
   const [reviewsList, setReviewsList] = useState<GoogleReview[]>([]);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const [reviewsLive, setReviewsLive] = useState<boolean | null>(null);
+  const [newRevUrl, setNewRevUrl] = useState("");
   const [newRevAuthor, setNewRevAuthor] = useState("");
   const [newRevRating, setNewRevRating] = useState<1 | 2 | 3 | 4 | 5>(5);
-  const [newRevDate, setNewRevDate] = useState("2026-10-27");
-  const [newRevRelative, setNewRevRelative] = useState("Hace unos días");
+  const [newRevDate, setNewRevDate] = useState(() =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()),
+  );
+  const [newRevRelative, setNewRevRelative] = useState("");
   const [newRevText, setNewRevText] = useState("");
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -91,8 +96,11 @@ export default function AdminAjustesPage() {
         setSaveError(err instanceof Error ? err.message : "No se pudieron cargar los ajustes."),
       );
     reloadStaff();
-    setReviewsConfig(loadGoogleReviewsConfig());
-    setReviewsList(loadStoredGoogleReviews());
+    reloadReviews();
+    fetch("/api/reviews/google")
+      .then((r) => r.json())
+      .then((d: { mode?: string }) => setReviewsLive(d.mode === "live"))
+      .catch(() => setReviewsLive(false));
     fetch("/api/calendar/status")
       .then((r) => r.json())
       .then((d) => setGcalStatus(d))
@@ -115,7 +123,6 @@ export default function AdminAjustesPage() {
       setSaveError(res.error);
       return;
     }
-    saveGoogleReviewsConfig(reviewsConfig);
     setSaved(true);
     window.setTimeout(() => setSaved(false), 3000);
   };
@@ -158,6 +165,13 @@ export default function AdminAjustesPage() {
       setStaffError("No puedes quitarte a ti mismo del equipo.");
       return;
     }
+    if (
+      !window.confirm(
+        `¿Quitar a ${target.name || target.email} del equipo? Ya no podrá entrar al panel.`,
+      )
+    ) {
+      return;
+    }
     setStaffError(null);
     const res = await removeStaffMember(target.email);
     if (!res.ok) {
@@ -167,33 +181,78 @@ export default function AdminAjustesPage() {
     reloadStaff();
   };
 
-  const handleAddReview = (e: FormEvent) => {
-    e.preventDefault();
-    if (!userCanManageReviews) return;
-    if (!newRevAuthor.trim() || !newRevText.trim()) return;
-    const item: GoogleReview = {
-      id: `gmap-rev-${Date.now()}`,
-      authorName: newRevAuthor.trim(),
-      authorRole: "Reseña verificada · Google Maps",
-      rating: newRevRating,
-      text: newRevText.trim(),
-      publishedAt: new Date(`${newRevDate}T12:00:00.000Z`).toISOString(),
-      relativeTimeLabel: newRevRelative.trim() || "Reciente en Google Maps",
-      sourceUrl: reviewsConfig.mapsUrl,
-      verifiedGoogle: true,
-    };
-    const next = [item, ...reviewsList];
-    saveStoredGoogleReviews(next);
-    setReviewsList(loadStoredGoogleReviews());
-    setNewRevAuthor("");
-    setNewRevText("");
+  const handleChangeRole = async (id: string, nextRole: StaffRole) => {
+    if (!userCanManageStaff) return;
+    const target = staffList.find((s) => s.id === id);
+    if (!target || target.role === nextRole) return;
+    if (target.email.toLowerCase() === session?.email.toLowerCase()) {
+      setStaffError("No puedes cambiar tu propio rol.");
+      return;
+    }
+    if ((target.role === "developer" || nextRole === "developer") && role !== "developer") return;
+    setStaffError(null);
+    const res = await updateStaffRole(target.email, nextRole);
+    if (!res.ok) {
+      setStaffError(res.error);
+      return;
+    }
+    reloadStaff();
   };
 
-  const handleRemoveReview = (id: string) => {
+  // Horario de apertura editable: un rango por día; sin rango = solo con cita.
+  const openHours = opSettings.openHours ?? DEFAULT_OPEN_HOURS;
+  const setDayHours = (day: DayKey, range: [string, string] | null) =>
+    setOpSettings({
+      ...opSettings,
+      openHours: { ...openHours, [day]: range ? [range] : [] },
+    });
+
+  function reloadReviews() {
+    listAdminReviews()
+      .then((list) => {
+        setReviewsList(list);
+        setReviewsError(null);
+      })
+      .catch((err: unknown) =>
+        setReviewsError(err instanceof Error ? err.message : "No se pudieron cargar las reseñas."),
+      );
+  }
+
+  const handleAddReview = async (e: FormEvent) => {
+    e.preventDefault();
     if (!userCanManageReviews) return;
-    const next = reviewsList.filter((r) => r.id !== id);
-    saveStoredGoogleReviews(next);
-    setReviewsList(loadStoredGoogleReviews());
+    setReviewsError(null);
+    const res = await addReview({
+      authorName: newRevAuthor,
+      rating: newRevRating,
+      text: newRevText,
+      publishedAt: newRevDate,
+      relativeTimeLabel: newRevRelative,
+      sourceUrl: newRevUrl,
+    });
+    if (!res.ok) {
+      setReviewsError(res.error);
+      return;
+    }
+    setNewRevAuthor("");
+    setNewRevText("");
+    setNewRevRelative("");
+    setNewRevUrl("");
+    reloadReviews();
+  };
+
+  const handleRemoveReview = async (id: string) => {
+    if (!userCanManageReviews) return;
+    const target = reviewsList.find((r) => r.id === id);
+    if (!window.confirm(`¿Borrar la reseña de ${target?.authorName ?? "este autor"}? Ya no se mostrará en el sitio.`)) {
+      return;
+    }
+    const res = await deleteReview(id);
+    if (!res.ok) {
+      setReviewsError(res.error);
+      return;
+    }
+    reloadReviews();
   };
 
   return (
@@ -338,19 +397,21 @@ export default function AdminAjustesPage() {
 
             <label className="flex flex-col gap-1.5">
               <span className="font-label-caps text-xs text-bone">
-                ID de Google Calendar
+                Reservas en línea hasta (días)
               </span>
               <input
-                type="text"
+                type="number"
                 disabled={!userCanEdit}
-                value={opSettings.googleCalendarId}
+                min={7}
+                max={180}
+                step={1}
+                value={opSettings.maxDaysAhead ?? DEFAULT_MAX_DAYS_AHEAD}
                 onChange={(e) =>
                   setOpSettings({
                     ...opSettings,
-                    googleCalendarId: e.target.value,
+                    maxDaysAhead: Math.min(180, Math.max(7, Number(e.target.value) || DEFAULT_MAX_DAYS_AHEAD)),
                   })
                 }
-                placeholder="calendario@ejemplo.com"
                 className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </label>
@@ -384,6 +445,74 @@ export default function AdminAjustesPage() {
               )}
             </label>
             )}
+          </div>
+
+          <div className="pt-6">
+            <p className="font-label-caps text-xs text-bone">Horario de apertura</p>
+            <p className="mt-1 font-mono-specs text-[11px] text-ash">
+              Un día «Cerrado» solo se puede reservar por WhatsApp (como los lunes). Se refleja en
+              la página de reservar, en la portada y en Google.
+            </p>
+            <div className="mt-3 divide-y divide-tolex border-y border-tolex">
+              {SCHEDULE_DISPLAY.map((day) => {
+                const range = openHours[day.key]?.[0];
+                const open = Boolean(range);
+                const hourOptions = Array.from({ length: 17 }, (_, i) => `${String(i + 7).padStart(2, "0")}:00`);
+                return (
+                  <div
+                    key={day.key}
+                    className="py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-specs text-xs"
+                  >
+                    <span className="w-24 text-bone">{day.fullLabel}</span>
+                    <label className="inline-flex items-center gap-2 text-ash">
+                      <input
+                        type="checkbox"
+                        disabled={!userCanEdit}
+                        checked={open}
+                        onChange={(e) =>
+                          setDayHours(day.key, e.target.checked ? ["17:00", "23:00"] : null)
+                        }
+                        className="h-4 w-4 accent-[var(--color-accent)]"
+                      />
+                      {open ? "Abierto" : "Cerrado (solo WhatsApp)"}
+                    </label>
+                    {open && range && (
+                      <span className="inline-flex items-center gap-2">
+                        <select
+                          aria-label={`${day.fullLabel}: abre a las`}
+                          disabled={!userCanEdit}
+                          value={range[0]}
+                          onChange={(e) => setDayHours(day.key, [e.target.value, range[1]])}
+                          className="min-h-[40px] px-2 bg-ink-2 border border-tolex text-bone"
+                        >
+                          {hourOptions.slice(0, -1).map((h) => (
+                            <option key={h} value={h}>
+                              {h}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="text-ash">a</span>
+                        <select
+                          aria-label={`${day.fullLabel}: cierra a las`}
+                          disabled={!userCanEdit}
+                          value={range[1]}
+                          onChange={(e) => setDayHours(day.key, [range[0], e.target.value])}
+                          className="min-h-[40px] px-2 bg-ink-2 border border-tolex text-bone"
+                        >
+                          {hourOptions
+                            .filter((h) => h > range[0])
+                            .map((h) => (
+                              <option key={h} value={h}>
+                                {h}
+                              </option>
+                            ))}
+                        </select>
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -432,6 +561,14 @@ export default function AdminAjustesPage() {
               disabled={!userCanEdit}
               onChange={(v) => setLinks({ ...links, maps: v })}
               placeholder="https://share.google/cNvsrMu7Aymr1UVTx"
+            />
+            <SocialFieldRow
+              network="maps"
+              label="Google Maps · dejar reseña"
+              value={links.mapsReview ?? ""}
+              disabled={!userCanEdit}
+              onChange={(v) => setLinks({ ...links, mapsReview: v })}
+              placeholder="Enlace «Escribir una reseña» (opcional)"
             />
           </div>
         </div>
@@ -615,11 +752,26 @@ export default function AdminAjustesPage() {
                   <span className="text-ash">· {member.name}</span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span
-                    className={`border px-2 py-0.5 text-[10px] uppercase tracking-wider ${badgeStyle}`}
-                  >
-                    {STAFF_ROLE_LABEL[member.role]}
-                  </span>
+                  {canRevokeThis && member.role !== "developer" ? (
+                    <select
+                      aria-label={`Rol de ${member.name || member.email}`}
+                      value={member.role}
+                      onChange={(e) => handleChangeRole(member.id, e.target.value as StaffRole)}
+                      className="border border-tolex bg-ink-2 text-bone px-2 py-1 text-[11px] uppercase tracking-wider cursor-pointer"
+                    >
+                      <option value="admin">{STAFF_ROLE_LABEL.admin}</option>
+                      <option value="superadmin">{STAFF_ROLE_LABEL.superadmin}</option>
+                      {role === "developer" && (
+                        <option value="developer">{STAFF_ROLE_LABEL.developer}</option>
+                      )}
+                    </select>
+                  ) : (
+                    <span
+                      className={`border px-2 py-0.5 text-[10px] uppercase tracking-wider ${badgeStyle}`}
+                    >
+                      {STAFF_ROLE_LABEL[member.role]}
+                    </span>
+                  )}
                   {canRevokeThis && (
                     <button
                       type="button"
@@ -639,72 +791,42 @@ export default function AdminAjustesPage() {
       {/* 5. RESEÑAS DE GOOGLE MAPS (ORDENADAS DE MÁS ESTRELLAS A MENOS Y MÁS RECIENTES) */}
       <div className="pt-8 border-t border-tolex space-y-6">
         <div>
-          <p className="font-label-caps text-ash">
-            Google Places API + Reseñas Verificadas
-          </p>
+          <p className="font-label-caps text-ash">Reseñas reales de Google Maps</p>
           <h2 className="font-display-title text-2xl sm:text-3xl mt-1">
             reseñas de google maps.
           </h2>
           <p className="text-xs text-ash mt-1">
-            Las reseñas se ordenan automáticamente de{" "}
+            Copia aquí reseñas <strong className="text-bone">reales</strong> de la ficha de Google
+            Maps de la sala; las ven todos los visitantes. Se ordenan de más estrellas a menos y de
+            la más reciente a la más antigua. Si no hay ninguna, el sitio invita a leerlas en Google
+            Maps.
+          </p>
+          <p className="mt-3 font-mono-specs text-[11px] text-ash">
+            Conexión automática con Google:{" "}
             <strong className="text-bone">
-              más estrellas a menos (5 ★ → 1 ★)
-            </strong>{" "}
-            y de{" "}
-            <strong className="text-bone">más reciente a más antigua</strong>.
+              {reviewsLive === null
+                ? "revisando…"
+                : reviewsLive
+                  ? "● activa (las reseñas de Google se suman solas)"
+                  : "○ no configurada (se activa con la clave de Maps en el servidor)"}
+            </strong>
           </p>
         </div>
 
+        {reviewsError && (
+          <p role="alert" className="font-mono-specs text-xs border-l-2 border-danger border-dashed pl-3 py-1 text-bone">
+            ▪ {reviewsError}
+          </p>
+        )}
+
         {userCanManageReviews && (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border border-tolex bg-ink-2 p-4">
-              <label className="flex flex-col gap-1">
-                <span className="font-label-caps text-[11px] text-bone">
-                  Google Maps API Key (Places API New · Opcional)
-                </span>
-                <input
-                  type="password"
-                  value={reviewsConfig.googleMapsApiKey || ""}
-                  onChange={(e) => {
-                    const next = {
-                      ...reviewsConfig,
-                      googleMapsApiKey: e.target.value,
-                    };
-                    setReviewsConfig(next);
-                    saveGoogleReviewsConfig(next);
-                  }}
-                  placeholder="AIzaSy..."
-                  className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label-caps text-[11px] text-bone">
-                  Link para dejar reseña en Google Maps
-                </span>
-                <input
-                  type="url"
-                  value={reviewsConfig.writeReviewUrl}
-                  onChange={(e) => {
-                    const next = {
-                      ...reviewsConfig,
-                      writeReviewUrl: e.target.value,
-                    };
-                    setReviewsConfig(next);
-                    saveGoogleReviewsConfig(next);
-                  }}
-                  placeholder="https://share.google/cNvsrMu7Aymr1UVTx"
-                  className="min-h-[42px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
-                />
-              </label>
-            </div>
-
             <form
               onSubmit={handleAddReview}
               className="border border-tolex bg-ink-2 p-4 space-y-4"
             >
               <p className="font-mono-specs text-xs text-bone uppercase tracking-[0.14em]">
-                + Agregar reseña verificada de Google Maps
+                + Agregar reseña de Google Maps
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <label className="sm:col-span-4 flex flex-col gap-1">
@@ -714,9 +836,10 @@ export default function AdminAjustesPage() {
                   <input
                     type="text"
                     required
+                    maxLength={80}
                     value={newRevAuthor}
                     onChange={(e) => setNewRevAuthor(e.target.value)}
-                    placeholder="Ej. Mauricio L. · Baterista"
+                    placeholder="Como aparece en Google Maps"
                     className="min-h-[40px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
                   />
                 </label>
@@ -761,8 +884,9 @@ export default function AdminAjustesPage() {
                   <input
                     type="text"
                     value={newRevRelative}
+                    maxLength={40}
                     onChange={(e) => setNewRevRelative(e.target.value)}
-                    placeholder="Hace 3 días"
+                    placeholder="Ej. Hace 2 semanas"
                     className="min-h-[40px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
                   />
                 </label>
@@ -775,20 +899,38 @@ export default function AdminAjustesPage() {
                 <textarea
                   required
                   rows={2}
+                  maxLength={1500}
                   value={newRevText}
                   onChange={(e) => setNewRevText(e.target.value)}
-                  placeholder="Escribe el texto íntegro de la reseña de Google Maps..."
+                  placeholder="Copia el texto tal cual aparece en Google Maps"
                   className="w-full p-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
+                />
+              </label>
+
+              <label className="block">
+                <span className="font-label-caps text-[11px] text-bone block mb-1">
+                  Enlace a la reseña (opcional)
+                </span>
+                <input
+                  type="url"
+                  value={newRevUrl}
+                  onChange={(e) => setNewRevUrl(e.target.value)}
+                  placeholder="https://maps.app.goo.gl/…"
+                  className="w-full min-h-[40px] px-3 bg-ink border border-tolex text-bone font-mono-specs text-xs"
                 />
               </label>
 
               <div className="flex justify-end">
                 <AdminButton type="submit" variant="primary">
-                  Guardar y ordenar reseña
+                  Guardar reseña
                 </AdminButton>
               </div>
             </form>
           </>
+        )}
+
+        {reviewsList.length === 0 && !reviewsError && (
+          <p className="font-mono-specs text-xs text-ash">Todavía no hay reseñas cargadas.</p>
         )}
 
         <div className="divide-y divide-tolex border-y border-tolex">

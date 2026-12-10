@@ -151,7 +151,12 @@ export function Footer() {
             © {currentYear} Ulular Sala de Ensayo · Todos los derechos
             reservados.
           </p>
-          <p>Centro · Santiago de Querétaro, Qro., México.</p>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href="/privacidad" className="underline underline-offset-4 hover:text-bone">
+              Aviso de privacidad
+            </Link>
+            <span>Centro · Santiago de Querétaro, Qro., México.</span>
+          </p>
         </div>
       </div>
     </footer>

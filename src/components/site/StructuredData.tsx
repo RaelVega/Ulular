@@ -1,4 +1,4 @@
-import { ADDRESS, DEFAULT_OPEN_HOURS, SOCIAL_LINKS, WHATSAPP_NUMBER } from "@/lib/constants";
+import { ADDRESS, SOCIAL_LINKS, WHATSAPP_NUMBER, type OpenHoursMap } from "@/lib/constants";
 import { SITE_URL } from "@/lib/site-url";
 
 const DAY_NAMES = {
@@ -12,8 +12,14 @@ const DAY_NAMES = {
 } as const;
 
 /** JSON-LD (Schema.org) del negocio y del sitio para buscadores. */
-export function StructuredData() {
-  const openingHoursSpecification = Object.entries(DEFAULT_OPEN_HOURS).flatMap(([day, ranges]) =>
+export function StructuredData({
+  openHours,
+  pricePerHour,
+}: {
+  openHours: OpenHoursMap;
+  pricePerHour: number;
+}) {
+  const openingHoursSpecification = Object.entries(openHours).flatMap(([day, ranges]) =>
     ranges.map(([opens, closes]) => ({
       "@type": "OpeningHoursSpecification",
       dayOfWeek: `https://schema.org/${DAY_NAMES[day as keyof typeof DAY_NAMES]}`,
@@ -35,7 +41,7 @@ export function StructuredData() {
         image: `${SITE_URL}/opengraph-image`,
         logo: `${SITE_URL}/brand/ulular-original.png`,
         telephone: `+${WHATSAPP_NUMBER}`,
-        priceRange: "$150 MXN por hora",
+        priceRange: `$${pricePerHour} MXN por hora`,
         currenciesAccepted: "MXN",
         address: {
           "@type": "PostalAddress",

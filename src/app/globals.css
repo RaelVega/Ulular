@@ -912,3 +912,32 @@ body::after {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
+
+/* Texto legal (/privacidad): títulos, listas y enlaces legibles. */
+.ulular-legal h2 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+  margin-bottom: 0.6rem;
+}
+.ulular-legal p + p,
+.ulular-legal ul + p,
+.ulular-legal p + ul {
+  margin-top: 0.75rem;
+}
+.ulular-legal ul {
+  list-style: square;
+  padding-left: 1.25rem;
+}
+.ulular-legal li + li {
+  margin-top: 0.35rem;
+}
+.ulular-legal a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ulular-legal a:hover {
+  color: var(--color-accent);
+}

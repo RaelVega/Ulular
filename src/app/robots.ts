@@ -1,7 +1,11 @@
 import type { MetadataRoute } from "next";
-import { SITE_URL } from "@/lib/site-url";
+import { SITE_INDEXABLE, SITE_URL } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
+  // Versión de prueba: nada se indexa.
+  if (!SITE_INDEXABLE) {
+    return { rules: { userAgent: "*", disallow: "/" } };
+  }
   return {
     rules: {
       userAgent: "*",

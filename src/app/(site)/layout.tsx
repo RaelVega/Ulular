@@ -6,15 +6,17 @@ import { WhatsAppFloat } from "@/components/site/WhatsAppFloat";
 import { CursorEcho } from "@/components/ui/CursorEcho";
 import { BtnProposalSync } from "@/components/site/BtnProposal";
 import { StructuredData } from "@/components/site/StructuredData";
+import { fetchPublicSettingsServer } from "@/lib/data/settings-server";
 
-export default function SiteLayout({
+export default async function SiteLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const settings = await fetchPublicSettingsServer();
   return (
     <>
-      <StructuredData />
+      <StructuredData openHours={settings.openHours} pricePerHour={settings.pricePerHour} />
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:bg-bone focus:text-ink focus:px-4 focus:py-3 font-mono-specs text-xs uppercase tracking-[0.12em]"

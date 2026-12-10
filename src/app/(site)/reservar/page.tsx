@@ -852,8 +852,17 @@ export default function ReservarPage() {
                   <span className="text-xs sm:text-sm text-bone">
                     Acepto que el pago se realiza antes de entrar al ensayo, que
                     las horas apartadas se pagan completas (15 min de
-                    tolerancia, no se recorren) y la política de cancelación de
-                    24 horas.
+                    tolerancia, no se recorren), la política de cancelación de
+                    24 horas y el{" "}
+                    <a
+                      href="/privacidad"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4 hover:text-accent"
+                    >
+                      aviso de privacidad
+                    </a>
+                    .
                   </span>
                 </label>
               </div>

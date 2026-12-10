@@ -1,11 +1,13 @@
 import { ImageResponse } from "next/og";
+import { fetchPublicSettingsServer } from "@/lib/data/settings-server";
 
 export const alt = "Ulular · Sala de ensayo en Querétaro";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 /** Tarjeta para compartir en redes (WhatsApp, Facebook, X). */
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const { pricePerHour } = await fetchPublicSettingsServer();
   const rings = [520, 430, 340, 250, 160, 70];
   return new ImageResponse(
     (
@@ -42,7 +44,7 @@ export default function OpengraphImage() {
           Sala de ensayo
         </div>
         <div style={{ fontSize: 28, marginTop: 28, color: "#9a9a9a" }}>
-          Querétaro · $150 la hora · Aparta tu horario en línea
+          {`Querétaro · $${pricePerHour} la hora · Aparta tu horario en línea`}
         </div>
       </div>
     ),

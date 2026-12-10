@@ -1,3 +1,11 @@
+/**
+ * Reseñas de Google Maps.
+ *
+ * Solo se muestran reseñas REALES: las que trae la API de Google Places (si
+ * hay GOOGLE_MAPS_API_KEY en el servidor) y las que la administración copia a
+ * mano de Google Maps (tabla `reviews`, migración 0007). Nunca hay reseñas de
+ * ejemplo: si no hay ninguna, el sitio invita a leerlas en Google Maps.
+ */
 export interface GoogleReview {
   id: string;
   authorName: string;
@@ -12,93 +20,57 @@ export interface GoogleReview {
   verifiedGoogle: boolean;
 }
 
-export interface GoogleReviewsConfig {
-  placeId: string;
-  kgmid: string;
-  mapsUrl: string;
-  writeReviewUrl: string;
-  googleMapsApiKey?: string;
+/** Fila de la tabla `reviews` (migración 0007). */
+export interface ReviewRow {
+  id: string;
+  author_name: string;
+  author_role: string | null;
+  rating: number;
+  body: string;
+  published_at: string;
+  relative_time_label: string | null;
+  source_url: string | null;
 }
 
-const REVIEWS_STORAGE_KEY = "ulular_google_reviews_v1";
-const REVIEWS_CONFIG_STORAGE_KEY = "ulular_google_reviews_config_v1";
+/** Respuesta pública de /api/reviews/google. */
+export interface ReviewsPayload {
+  /** live = Google Places en vivo (+ manuales); manual = solo las cargadas por la sala. */
+  mode: "live" | "manual";
+  reviews: GoogleReview[];
+  /** Calificación y total reales de Google (solo en modo live). */
+  liveRating?: number;
+  liveTotalRatings?: number;
+  mapsUrl?: string;
+}
 
-export const DEFAULT_GOOGLE_REVIEWS_CONFIG: GoogleReviewsConfig = {
-  placeId: "ChIJ_UlularSalaDeEnsayoQro",
-  kgmid: "/g/11vjj_v63_",
-  mapsUrl: "https://share.google/cNvsrMu7Aymr1UVTx",
-  writeReviewUrl: "https://share.google/cNvsrMu7Aymr1UVTx",
-  googleMapsApiKey: "",
-};
+export const REVIEW_AUTHOR_MAX = 80;
+export const REVIEW_TEXT_MAX = 1500;
 
-export const DEFAULT_GOOGLE_REVIEWS: GoogleReview[] = [
-  {
-    id: "gmap-rev-1",
-    authorName: "Carlos M. · Guitarrista",
-    authorRole: "Local Guide · Google Maps",
-    rating: 5,
-    text: "Excelente sala de ensayo en el mero Centro de Querétaro. La acústica está muy bien trabajada, los amplis Fender y el cabezal Katana suenan con mucha definición y el trato en cabina siempre es puntual.",
-    publishedAt: "2026-10-18T19:30:00.000Z",
-    relativeTimeLabel: "Hace 1 semana",
-    sourceUrl: "https://share.google/cNvsrMu7Aymr1UVTx",
+export function reviewRowToGoogleReview(row: ReviewRow): GoogleReview {
+  const rating = Math.min(5, Math.max(1, Math.round(row.rating))) as GoogleReview["rating"];
+  return {
+    id: row.id,
+    authorName: row.author_name,
+    authorRole: row.author_role ?? "Reseña en Google Maps",
+    rating,
+    text: row.body,
+    publishedAt: row.published_at,
+    relativeTimeLabel: row.relative_time_label ?? "",
+    sourceUrl: row.source_url ?? undefined,
     verifiedGoogle: true,
-  },
-  {
-    id: "gmap-rev-2",
-    authorName: "Fernanda R. · Baterista",
-    authorRole: "Reseña verificada · Google Maps",
-    rating: 5,
-    text: "La batería está bien cuidada, los herrajes firmes y el aire acondicionado hace toda la diferencia cuando ensayas dos o tres horas seguidas. Además bajando o saliendo tienes las pizzas de Napule ahí mismo.",
-    publishedAt: "2026-10-09T21:15:00.000Z",
-    relativeTimeLabel: "Hace 2 semanas",
-    sourceUrl: "https://share.google/cNvsrMu7Aymr1UVTx",
-    verifiedGoogle: true,
-  },
-  {
-    id: "gmap-rev-3",
-    authorName: "Diego V. · Productor & Bajista",
-    authorRole: "Local Guide · Google Maps",
-    rating: 5,
-    text: "Grabamos una Live Session y rentamos backline con ellos. El Fender Rumble de 500W y la microfonía para voces impecables. Se nota que es un espacio hecho por músicos para la escena local.",
-    publishedAt: "2026-09-28T18:00:00.000Z",
-    relativeTimeLabel: "Hace 1 mes",
-    sourceUrl: "https://share.google/cNvsrMu7Aymr1UVTx",
-    verifiedGoogle: true,
-  },
-  {
-    id: "gmap-rev-4",
-    authorName: "Alejandro T.",
-    authorRole: "Reseña verificada · Google Maps",
-    rating: 5,
-    text: "Muy buena ubicación en C. Primavera 32B y el precio por hora ($150) es súper accesible para el nivel de equipo y acondicionamiento acústico que tienen. 100% recomendados.",
-    publishedAt: "2026-09-14T20:40:00.000Z",
-    relativeTimeLabel: "Hace 1 mes",
-    sourceUrl: "https://share.google/cNvsrMu7Aymr1UVTx",
-    verifiedGoogle: true,
-  },
-  {
-    id: "gmap-rev-5",
-    authorName: "Mariana G. · Vocalista",
-    authorRole: "Reseña verificada · Google Maps",
-    rating: 5,
-    text: "Por fin una sala donde las voces sí se escuchan claras por encima de la batería y las guitarras. La ecualización en vivo que te arman al entrar ayuda muchísimo.",
-    publishedAt: "2026-08-29T17:20:00.000Z",
-    relativeTimeLabel: "Hace 2 meses",
-    sourceUrl: "https://share.google/cNvsrMu7Aymr1UVTx",
-    verifiedGoogle: true,
-  },
-  {
-    id: "gmap-rev-6",
-    authorName: "Rodrigo S.",
-    authorRole: "Local Guide · Google Maps",
-    rating: 4,
-    text: "Gran ambiente underground y muy buen sonido dentro de la sala. Conviene apartar con tiempo los fines de semana porque se llena rápido.",
-    publishedAt: "2026-08-12T16:10:00.000Z",
-    relativeTimeLabel: "Hace 2 meses",
-    sourceUrl: "https://share.google/cNvsrMu7Aymr1UVTx",
-    verifiedGoogle: true,
-  },
-];
+  };
+}
+
+/** Une reseñas de varias fuentes sin repetir (mismo autor y mismo inicio de texto). */
+export function dedupeReviews(reviews: readonly GoogleReview[]): GoogleReview[] {
+  const seen = new Set<string>();
+  return reviews.filter((item) => {
+    const key = `${item.authorName.trim().toLowerCase()}-${item.text.slice(0, 32).toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 /**
  * Ordena las reseñas primero de MÁS estrellas a MENOS estrellas (5 ★ -> 1 ★),
@@ -121,7 +93,7 @@ export function computeReviewStats(reviews: readonly GoogleReview[]) {
   const total = reviews.length;
   if (total === 0) {
     return {
-      averageRating: 5.0,
+      averageRating: 0,
       totalReviews: 0,
       fiveStarCount: 0,
       fourStarCount: 0,
@@ -140,20 +112,18 @@ export function computeReviewStats(reviews: readonly GoogleReview[]) {
   };
 }
 
+// ─── Modo demo (sin Supabase): reseñas en el localStorage de este navegador ──
+
+const REVIEWS_STORAGE_KEY = "ulular_google_reviews_v2";
+
 export function loadStoredGoogleReviews(): GoogleReview[] {
-  if (typeof window === "undefined") {
-    return sortReviewsByRatingAndRecency(DEFAULT_GOOGLE_REVIEWS);
-  }
+  if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(REVIEWS_STORAGE_KEY);
-    if (!raw) return sortReviewsByRatingAndRecency(DEFAULT_GOOGLE_REVIEWS);
-    const parsed = JSON.parse(raw) as GoogleReview[];
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      return sortReviewsByRatingAndRecency(DEFAULT_GOOGLE_REVIEWS);
-    }
-    return sortReviewsByRatingAndRecency(parsed);
+    const parsed = raw ? (JSON.parse(raw) as GoogleReview[]) : [];
+    return Array.isArray(parsed) ? sortReviewsByRatingAndRecency(parsed) : [];
   } catch {
-    return sortReviewsByRatingAndRecency(DEFAULT_GOOGLE_REVIEWS);
+    return [];
   }
 }
 
@@ -161,26 +131,5 @@ export function saveStoredGoogleReviews(reviews: GoogleReview[]): void {
   if (typeof window === "undefined") return;
   const sorted = sortReviewsByRatingAndRecency(reviews);
   window.localStorage.setItem(REVIEWS_STORAGE_KEY, JSON.stringify(sorted));
-  window.dispatchEvent(new Event("ulular-reviews-updated"));
-}
-
-export function loadGoogleReviewsConfig(): GoogleReviewsConfig {
-  if (typeof window === "undefined") return DEFAULT_GOOGLE_REVIEWS_CONFIG;
-  try {
-    const raw = window.localStorage.getItem(REVIEWS_CONFIG_STORAGE_KEY);
-    if (!raw) return DEFAULT_GOOGLE_REVIEWS_CONFIG;
-    const parsed = JSON.parse(raw) as Partial<GoogleReviewsConfig>;
-    return { ...DEFAULT_GOOGLE_REVIEWS_CONFIG, ...parsed };
-  } catch {
-    return DEFAULT_GOOGLE_REVIEWS_CONFIG;
-  }
-}
-
-export function saveGoogleReviewsConfig(config: GoogleReviewsConfig): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(
-    REVIEWS_CONFIG_STORAGE_KEY,
-    JSON.stringify(config),
-  );
   window.dispatchEvent(new Event("ulular-reviews-updated"));
 }

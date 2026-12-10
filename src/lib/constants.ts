@@ -32,6 +32,8 @@ export interface SocialLinksConfig {
   youtube: string;
   tiktok: string;
   maps: string;
+  /** Enlace directo para dejar reseña en Google Maps (si no hay, se usa `maps`). */
+  mapsReview?: string;
   pizzaInstagram: string;
   pizzaFacebook: string;
 }

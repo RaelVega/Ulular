@@ -72,8 +72,11 @@
    - **Elegir propuesta de botones (cliente):** `/propuestabtn1`–`/propuestabtn4`. Al elegir: aplicar estilos fijos y borrar `BtnProposal.tsx`, las rutas `/propuestabtn*`, su bloque en `globals.css` y el `startsWith("/propuestabtn")` de `Header.tsx`/`MobileBar.tsx`/`next.config.ts`/`robots.ts`.
    - **Conectar Google Maps (cliente):** `GOOGLE_MAPS_API_KEY` + `GOOGLE_MAPS_PLACE_ID` en el servidor (el público ya no puede mandar `?apiKey=`/`?placeId=`; solo staff con sesión).
    - **Google Calendar del cliente:** compartir el calendario de la sala con la Service Account y poner su ID en `GOOGLE_CALENDAR_ID` (ya no hay correo por defecto en el código).
-   - **Aplicar `supabase/migrations/0006_hardening.sql`** en el SQL Editor: límite de peticiones compartido entre instancias (`hit_rate_limit`), `settings` sin `google_calendar_id` para anon y `push_subscriptions` solo para staff. Sin ella el límite funciona por instancia (en memoria).
+   - ~~Aplicar `0006_hardening.sql`~~: **aplicada el 2026-12-10** (límite de peticiones compartido verificado).
+   - Aviso de privacidad publicado en `/privacidad` (plantilla): faltan nombre o razón social, correo y revisión legal del cliente (`src/lib/legal.ts`).
+   - Lo que depende del cliente está en `docs/GUIA_CLIENTE.md`: botones, material original, datos del negocio, aviso de privacidad, Calendar, Maps, dominio y equipo.
    - **Turnstile:** crear el sitio en Cloudflare y poner `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (sin ellas no se exige; el código ya está listo).
+   - **`NEXT_PUBLIC_SITE_INDEXABLE=true`** solo al lanzar con el dominio real (sin ella, el sitio no se indexa).
    - **`NEXT_PUBLIC_SITE_URL`** con el dominio real (canónicas, sitemap, Open Graph, origen fijo del login). Por defecto `https://ulular.mx`.
    - **Monitoreo de errores** (Sentry o Vercel Observability): no hay ninguno.
    - **Dependencias con cambio mayor:** Next 16 (3 avisos moderados de Next y uno de su PostCSS interno, solo en build) y Zod 4 (aviso de memoria; mitigado con cuerpos de máx. 8 KB y esquemas sin listas).
@@ -98,7 +101,7 @@
 4. **Pendientes de la migración a Supabase**
    - **No desplegar sin las variables de Supabase:** en modo demo el acceso admin es solo de cliente (PIN `ulular2026` en el bundle) y cada navegador tiene su agenda.
    - Anti-spam: límite por IP (5/h y 15/día al reservar; 10/h por IP y 5/h por código al cancelar; 60/min disponibilidad) + Turnstile opcional. Falta poner las llaves de Turnstile y aplicar la 0006.
-   - Reseñas de Google (lista curada y configuración) siguen en `localStorage` del admin.
+   - Reseñas: tabla `reviews` (migración 0007, **aplicada el 2026-12-10**).
    - Flyers de eventos se guardan como data URL en `events.flyer_url` (máx. 1.5 MB); conviene moverlos a Supabase Storage.
    - Avisos push al panel: hoy solo notificación local; falta Web Push (VAPID) con `push_subscriptions`.
 

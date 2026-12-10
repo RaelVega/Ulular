@@ -80,9 +80,11 @@ export function operationalToSettingsPatch(
     pending_ttl_hours: s.pendingTtlHours,
     cancel_notice_hours: s.cancelNoticeHours,
     whatsapp_number: s.whatsappNumber.replace(/\D/g, ""),
-    google_calendar_id: s.googleCalendarId.trim() || null,
+    // google_calendar_id ya no se edita en el panel: lo define GOOGLE_CALENDAR_ID.
     updated_at: new Date().toISOString(),
   };
+  if (s.openHours) patch.open_hours = s.openHours;
+  if (s.maxDaysAhead) patch.max_days_ahead = s.maxDaysAhead;
   if (socialLinks) patch.social_links = socialLinks;
   return patch;
 }
