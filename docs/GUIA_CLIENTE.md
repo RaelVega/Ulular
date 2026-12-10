@@ -26,6 +26,7 @@ Marca cada casilla al terminar.
 | 6 | Dominio | Confirmar el dominio y darnos acceso a su configuración | 15 min |
 | 7 | Tu equipo | Lista de correos Gmail y el rol de cada persona | 10 min |
 | 8 | Práctica y visto bueno | Practicar con los datos de prueba y autorizar su borrado | 1 h |
+| 9 | Dónde se publica el sitio | Elegir el servicio de hosting (costo mensual) | 15 min |
 
 ---
 
@@ -185,6 +186,22 @@ Después de darlas de alta, tú mismo podrás agregar más personas (ver Parte 2
 
 - [ ] Ya practiqué los flujos de la Parte 2.
 - [ ] Autorizo borrar los datos de prueba. Conservar los 10 eventos reales pasados: Sí ☐ / No ☐
+
+---
+
+## 9. Dónde se publica el sitio (hosting)
+
+El sitio necesita un servicio que lo mantenga en línea las 24 horas. Mientras probamos usamos uno gratuito, que no permite uso comercial. Para el sitio ya publicado hay que elegir uno de pago:
+
+| Opción | Costo aproximado | En pocas palabras |
+|---|---|---|
+| **Vercel Pro** | ~20 USD al mes | El más sencillo: es donde ya está la versión de prueba, sin cambios. |
+| **Cloudflare** | 0–5 USD al mes | El más económico; requiere unos ajustes técnicos que hacemos nosotros. |
+| **Servidor propio (VPS)** | ~5–8 USD al mes | Barato, pero hay que darle mantenimiento constante. |
+
+Los precios pueden cambiar; los confirmamos contigo antes de contratar. La cuenta y el cobro deben quedar **a nombre de Ulular**.
+
+- [ ] Elegí: Vercel Pro ☐ / Cloudflare ☐ / Otro ☐ ______
 
 ---
 

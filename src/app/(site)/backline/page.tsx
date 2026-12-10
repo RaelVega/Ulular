@@ -65,8 +65,10 @@ export default function BacklinePage() {
         </div>
 
         <div className="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div className="lg:col-span-6">
-            <h1 className="font-display-title text-[clamp(2.75rem,10vw,6rem)] text-bone">
+          <div className="lg:col-span-6 @container">
+            {/* El tamaño también depende del ancho de la columna (cqi) para que
+                «sonorización.» nunca se salga hacia las fotos. */}
+            <h1 className="font-display-title text-[clamp(2.75rem,min(10vw,14.5cqi),6rem)] text-bone">
               backline & <span className="text-accent">sonorización.</span>
             </h1>
             <p className="mt-6 max-w-[52ch] text-base sm:text-lg text-bone">
@@ -121,13 +123,13 @@ export default function BacklinePage() {
             {INCLUDES.map((item) => (
               <li
                 key={item.label}
-                className="flex flex-col gap-5 p-6 border-r border-b border-tolex bg-ink-2/40"
+                className="@container flex flex-col gap-5 p-6 border-r border-b border-tolex bg-ink-2/40"
               >
                 <span className="inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink text-accent">
                   <StudioIcon name={item.icon} className="w-6 h-6" />
                 </span>
                 <span
-                  className="font-display-title text-xl sm:text-2xl text-bone"
+                  className="font-display-title text-[clamp(1.25rem,11.5cqi,1.5rem)] text-bone"
                   style={{ lineHeight: 1.1 }}
                 >
                   {item.label.toLowerCase()}

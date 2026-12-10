@@ -75,7 +75,8 @@
    - ~~Aplicar `0006_hardening.sql`~~: **aplicada el 2026-12-10** (límite de peticiones compartido verificado).
    - Aviso de privacidad publicado en `/privacidad` (plantilla): faltan nombre o razón social, correo y revisión legal del cliente (`src/lib/legal.ts`).
    - Lo que depende del cliente está en `docs/GUIA_CLIENTE.md`: botones, material original, datos del negocio, aviso de privacidad, Calendar, Maps, dominio y equipo.
-   - **Turnstile:** crear el sitio en Cloudflare y poner `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (sin ellas no se exige; el código ya está listo).
+   - **Hosting de producción (decisión pendiente, 2026-12-10):** la versión de prueba va en Vercel Hobby (gratis, uso no comercial). Para producción elegir entre Vercel Pro (~20 USD/mes, cero cambios), Cloudflare Workers + OpenNext (~0–5 USD/mes, algunos ajustes; Turnstile ya es de Cloudflare), Netlify, Railway/Render o VPS. Costo a decidir con el cliente (Parte 1 de `docs/GUIA_CLIENTE.md`).
+   - **Turnstile (pospuesto el 2026-12-10, activar antes de publicar):** crear el sitio en Cloudflare y poner `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (sin ellas no se exige; el código ya está listo).
    - **`NEXT_PUBLIC_SITE_INDEXABLE=true`** solo al lanzar con el dominio real (sin ella, el sitio no se indexa).
    - **`NEXT_PUBLIC_SITE_URL`** con el dominio real (canónicas, sitemap, Open Graph, origen fijo del login). Por defecto `https://ulular.mx`.
    - **Monitoreo de errores** (Sentry o Vercel Observability): no hay ninguno.

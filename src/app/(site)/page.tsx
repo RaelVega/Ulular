@@ -377,8 +377,8 @@ export default async function HomePage() {
                     {gear.tag}
                   </span>
                 </div>
-                <div>
-                  <h3 className="font-display-title text-xl text-bone">
+                <div className="@container">
+                  <h3 className="font-display-title text-[clamp(1rem,9.8cqi,1.25rem)] text-bone">
                     {gear.label.toLowerCase()}
                   </h3>
                   <p className="text-xs text-ash mt-1.5 leading-relaxed">

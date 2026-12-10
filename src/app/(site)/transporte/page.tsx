@@ -145,8 +145,8 @@ export default function TransportePage() {
         </div>
 
         <div className="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div className="lg:col-span-7">
-            <h1 className="font-display-title text-[clamp(2.75rem,11vw,6.5rem)] text-bone">
+          <div className="lg:col-span-7 @container">
+            <h1 className="font-display-title text-[clamp(2.75rem,min(11vw,18cqi),6.5rem)] text-bone">
               transporte de equipo de audio.
             </h1>
             <p
@@ -201,9 +201,9 @@ export default function TransportePage() {
                 <span className="inline-flex items-center justify-center w-12 h-12 border border-tolex bg-ink text-bone shrink-0">
                   <StudioIcon name={item.icon} className="w-6 h-6" />
                 </span>
-                <div className="min-w-0">
+                <div className="flex-1 min-w-0 @container">
                   <h3
-                    className="font-display-title text-2xl sm:text-3xl text-bone"
+                    className="font-display-title text-[clamp(1.25rem,13cqi,1.875rem)] text-bone"
                     style={{ lineHeight: 1 }}
                   >
                     {item.label.toLowerCase()}

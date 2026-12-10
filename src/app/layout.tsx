@@ -1,38 +1,39 @@
 import { SITE_INDEXABLE, SITE_URL } from "@/lib/site-url";
 import { fetchPublicSettingsServer } from "@/lib/data/settings-server";
 import type { Metadata, Viewport } from "next";
-import {
-  Cinzel,
-  JetBrains_Mono,
-  Montserrat,
-  Space_Grotesk,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["800", "900"],
+/*
+ * Tipografías guardadas en el proyecto (src/app/fonts, subconjunto latino,
+ * fuentes variables con licencia OFL). Antes se descargaban de Google Fonts
+ * en cada build, y algunos servidores de Google devuelven direcciones sin
+ * extensión que hacen fallar a next/font/google (error «reading '1'»).
+ */
+const montserrat = localFont({
+  src: "./fonts/montserrat-latin-800-900.woff2",
+  weight: "800 900",
   variable: "--font-montserrat",
   display: "swap",
 });
 
-const cinzel = Cinzel({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const cinzel = localFont({
+  src: "./fonts/cinzel-latin-400-500.woff2",
+  weight: "400 500",
   variable: "--font-cinzel",
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const spaceGrotesk = localFont({
+  src: "./fonts/space-grotesk-latin-400-500.woff2",
+  weight: "400 500",
   variable: "--font-space-grotesk",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin-400-500.woff2",
+  weight: "400 500",
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
