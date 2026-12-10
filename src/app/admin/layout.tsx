@@ -1,5 +1,6 @@
 "use client";
 
+import { PushToggle } from "@/components/admin/PushToggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -81,9 +82,6 @@ export default function AdminLayout({
   const [isConnectingGoogle, setIsConnectingGoogle] = useState(false);
 
   const [pendingCount, setPendingCount] = useState(0);
-  const [pushStatus, setPushStatus] = useState<
-    "idle" | "granted" | "unsupported"
-  >("idle");
 
   // Con Supabase el acceso es solo con Google + allowlist en la BD; el PIN y
   // el selector de cuentas existen únicamente en modo demo.
@@ -148,29 +146,6 @@ export default function AdminLayout({
       window.removeEventListener("focus", refresh);
     };
   }, [session, hasSupabaseEnv]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-      setPushStatus("unsupported");
-      return;
-    }
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
-    if (Notification.permission === "granted") {
-      setPushStatus("granted");
-    }
-  }, []);
-
-  const handleEnablePush = async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
-    const perm = await Notification.requestPermission();
-    if (perm === "granted") {
-      setPushStatus("granted");
-      new Notification("Ulular · Panel Admin activo", {
-        body: "Recibirás avisos de nuevas reservas y cancelaciones en este dispositivo.",
-      });
-    }
-  };
 
   const handleGoogleLogin = async () => {
     setAuthError(null);
@@ -529,24 +504,7 @@ export default function AdminLayout({
 
         {/* Estado de Notificaciones Push + Controles inferiores */}
         <div className="mt-6 pt-4 border-t border-tolex space-y-3">
-          {pushStatus !== "unsupported" && (
-            <button
-              type="button"
-              onClick={handleEnablePush}
-              className={`w-full px-3 py-2 border font-mono-specs text-[10px] uppercase tracking-[0.12em] text-left cursor-pointer transition-colors flex items-center justify-between ${
-                pushStatus === "granted"
-                  ? "border-bone bg-bone text-ink"
-                  : "border-tolex bg-ink text-ash hover:border-bone hover:text-bone"
-              }`}
-            >
-              <span>
-                {pushStatus === "granted"
-                  ? "Avisos Push: Activos"
-                  : "Activar Avisos Push"}
-              </span>
-              <span>●</span>
-            </button>
-          )}
+          <PushToggle />
 
           <div className="flex items-center justify-between gap-2">
             <ThemeToggle compact />

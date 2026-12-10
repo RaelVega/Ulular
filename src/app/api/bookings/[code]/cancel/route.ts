@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { cancelledBookingPush } from "@/lib/push-messages";
+import { notifyStaff } from "@/lib/server/push";
 import { cancelPublicBooking } from "@/lib/server/booking-service";
 import {
   demoModeResponse,
@@ -58,6 +60,8 @@ export async function POST(
     if (!res.ok) {
       return NextResponse.json({ ok: false, error: res.error }, { status: res.status });
     }
+    const cancelled = res.booking;
+    after(() => notifyStaff(cancelledBookingPush(cancelled)));
     return NextResponse.json({ ok: true, booking: res.booking });
   } catch (err) {
     return internalErrorResponse(err);

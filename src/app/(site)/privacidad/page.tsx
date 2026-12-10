@@ -88,7 +88,9 @@ export default function PrivacidadPage() {
             usamos proveedores que los tratan solo por nuestra cuenta: alojamiento y base de datos
             (Supabase y Vercel), calendario de reservas (Google Calendar), verificación anti-robots
             (Cloudflare Turnstile), mensajería (WhatsApp) y reporte de errores técnicos del sitio
-            (Sentry, que no recibe tu nombre, teléfono ni correo). Algunos de estos servicios guardan
+            (Sentry, que no recibe tu nombre, teléfono ni correo). Cuando llega una reserva, el equipo
+            de la sala recibe un aviso cifrado con el nombre de la banda, el día y el horario, a
+            través del servicio de notificaciones de su navegador (Apple, Google o Mozilla). Algunos de estos servicios guardan
             información fuera de México. Solo entregaríamos datos a una autoridad cuando la ley lo
             exija.
           </p>

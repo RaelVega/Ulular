@@ -373,7 +373,26 @@ En **«Redes Sociales»** puedes poner el enlace **«Google Maps · dejar reseñ
 
 Si se activa la conexión automática con Google (Parte 1, punto 5), las reseñas de Google se suman solas a las que cargues aquí.
 
-## L. Apariencia y accesibilidad (cualquier visitante)
+## L. Recibir avisos de reservas en tu celular o computadora
+
+Cuando una banda reserva o cancela desde el sitio, el panel te manda un aviso al momento, aunque no lo tengas abierto. Hay que activarlo **en cada dispositivo** donde lo quieras recibir.
+
+**En computadora (Chrome, Edge, Firefox o Safari):**
+1. Entra al panel.
+2. En el menú, toca **«Activar avisos de reservas»** y acepta el permiso del navegador.
+3. Toca **«Probar aviso»**: debe llegarte «Ulular · aviso de prueba».
+
+**En Android (Chrome):** igual que en computadora, desde el panel en Chrome.
+
+**En iPhone o iPad** (Apple solo permite avisos desde la pantalla de inicio):
+1. Abre el panel en **Safari**.
+2. Toca **Compartir** (cuadro con flecha) → **«Agregar a pantalla de inicio»** → **Agregar**.
+3. Abre el panel **desde ese ícono nuevo**, inicia sesión y toca **«Activar avisos de reservas»**.
+4. Toca **«Probar aviso»**.
+
+**Al tocar un aviso** se abre el panel en la reserva correspondiente. Para dejar de recibirlos en un dispositivo, toca **«Desactivar»**. Si das de baja a alguien del equipo, deja de recibir avisos automáticamente.
+
+## M. Apariencia y accesibilidad (cualquier visitante)
 
 - **Sol / luna:** cambia entre modo oscuro y modo claro.
 - **Círculo de color:** cambia el color de acento del sitio.

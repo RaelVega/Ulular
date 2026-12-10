@@ -105,7 +105,7 @@
    - Anti-spam: límite por IP (5/h y 15/día al reservar; 10/h por IP y 5/h por código al cancelar; 60/min disponibilidad) + Turnstile opcional. Falta poner las llaves de Turnstile y aplicar la 0006.
    - Reseñas: tabla `reviews` (migración 0007, **aplicada el 2026-12-10**).
    - Flyers de eventos se guardan como data URL en `events.flyer_url` (máx. 1.5 MB); conviene moverlos a Supabase Storage.
-   - Avisos push al panel: hoy solo notificación local; falta Web Push (VAPID) con `push_subscriptions`.
+   - Avisos push al panel: Web Push implementado (2026-12-10). Migración **0008** aplicada y variables VAPID puestas en Vercel (2026-12-10). Falta probar con «Probar aviso» y una reserva real.
 
 ### 🟡 Media Prioridad
 

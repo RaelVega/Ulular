@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { newBookingPush } from "@/lib/push-messages";
+import { notifyStaff } from "@/lib/server/push";
 import { createPublicBooking } from "@/lib/server/booking-service";
 import {
   demoModeResponse,
@@ -58,6 +60,9 @@ export async function POST(request: Request) {
     if (!res.ok) {
       return NextResponse.json({ ok: false, error: res.error }, { status: res.status });
     }
+    // Aviso push al staff, después de responder (no hace esperar a la banda).
+    const created = res.booking;
+    after(() => notifyStaff(newBookingPush(created)));
     return NextResponse.json({ ok: true, booking: res.booking }, { status: 201 });
   } catch (err) {
     return internalErrorResponse(err);
