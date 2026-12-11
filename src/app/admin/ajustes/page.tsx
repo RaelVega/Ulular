@@ -431,7 +431,7 @@ export default function AdminAjustesPage() {
                       adminAccessPin: e.target.value,
                     })
                   }
-                  placeholder="ulular2026"
+                  placeholder="demo"
                   className="min-h-[44px] px-3 bg-ink-2 border border-bone/60 text-bone font-mono-specs text-sm focus:border-bone"
                 />
               ) : (

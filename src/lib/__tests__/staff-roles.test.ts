@@ -9,21 +9,24 @@ import {
 } from "../bookings-store";
 
 describe("Staff Roles and Permissions", () => {
-  it("incluye a Rael con rol developer por defecto", () => {
-    const dev = DEFAULT_STAFF_LIST.find(
-      (s) => s.email === "raelvega33@gmail.com",
-    );
+  it("incluye una cuenta developer ficticia por defecto", () => {
+    const dev = DEFAULT_STAFF_LIST.find((s) => s.role === "developer");
     expect(dev).toBeDefined();
-    expect(dev?.name).toBe("Rael");
-    expect(dev?.role).toBe("developer");
+    expect(dev?.email.endsWith("@ulular.demo")).toBe(true);
+  });
+
+  it("no incluye correos reales en la lista demo", () => {
+    for (const member of DEFAULT_STAFF_LIST) {
+      expect(member.email).toMatch(/@ulular\.demo$/);
+    }
   });
 
   it("incluye al dueño con rol superadmin y al staff con rol admin", () => {
     const superadmin = DEFAULT_STAFF_LIST.find(
-      (s) => s.email === "ulularsala@gmail.com",
+      (s) => s.email === "administracion@ulular.demo",
     );
     const admin = DEFAULT_STAFF_LIST.find(
-      (s) => s.email === "staff.ulular@gmail.com",
+      (s) => s.email === "cabina@ulular.demo",
     );
 
     expect(superadmin?.role).toBe("superadmin");
@@ -53,7 +56,7 @@ describe("Staff Roles and Permissions", () => {
   it("loadStoredStaffList devuelve la lista con los 3 roles", () => {
     const list = loadStoredStaffList();
     expect(list.length).toBeGreaterThanOrEqual(3);
-    const dev = list.find((s) => s.email === "raelvega33@gmail.com");
+    const dev = list.find((s) => s.email === "desarrollo@ulular.demo");
     expect(dev?.role).toBe("developer");
   });
 });

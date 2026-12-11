@@ -82,7 +82,7 @@
    - **`NEXT_PUBLIC_SITE_URL`** con el dominio real (canónicas, sitemap, Open Graph, origen fijo del login). Por defecto `https://ulular.mx`.
    - **Monitoreo de errores:** Sentry integrado (2026-12-10). DSN puesto en `.env.local` y probado desde el navegador (Sentry respondió 200). Falta la variable en Vercel (tipo Config) y probar el servidor con `/api/monitoring/prueba` (solo staff). Opcional: subir mapas de código con `SENTRY_AUTH_TOKEN` para ver las líneas exactas de errores del navegador.
    - **Dependencias con cambio mayor:** Next 16 (3 avisos moderados de Next y uno de su PostCSS interno, solo en build) y Zod 4 (aviso de memoria; mitigado con cuerpos de máx. 8 KB y esquemas sin listas).
-   - Bajo: imágenes JPG sin WebP/AVIF (`next/image`), íconos del header de 40 px (AA pide 24; Apple recomienda 44), correos de la lista demo de staff en el bundle, PIN demo `ulular2026`.
+   - Bajo: imágenes JPG sin WebP/AVIF (`next/image`), íconos del header de 40 px (AA pide 24; Apple recomienda 44). Resuelto (2026-12-10): la lista demo de staff, el PIN y los teléfonos de muestra son ficticios (`@ulular.demo`, PIN `demo`).
 
 1. **Google Calendar Real (Service Account)**
    - Crear proyecto en Google Cloud Console y habilitar **Google Calendar API**.
@@ -101,11 +101,11 @@
    - **Datos de ejemplo** `UL-EJ0001`–`UL-EJ0021` + 1 bloqueo: borrar antes de producción con `supabase/seed/borrar_ejemplos.sql`.
 
 4. **Pendientes de la migración a Supabase**
-   - **No desplegar sin las variables de Supabase:** en modo demo el acceso admin es solo de cliente (PIN `ulular2026` en el bundle) y cada navegador tiene su agenda.
+   - **No desplegar sin las variables de Supabase:** en modo demo el acceso admin es solo de cliente (PIN `demo`, ficticio; con Supabase el login demo se rechaza) y cada navegador tiene su agenda.
    - Anti-spam: límite por IP (5/h y 15/día al reservar; 10/h por IP y 5/h por código al cancelar; 60/min disponibilidad) + Turnstile opcional. Falta poner las llaves de Turnstile y aplicar la 0006.
    - Reseñas: tabla `reviews` (migración 0007, **aplicada el 2026-12-10**).
    - Flyers de eventos se guardan como data URL en `events.flyer_url` (máx. 1.5 MB); conviene moverlos a Supabase Storage.
-   - Avisos push al panel: Web Push implementado (2026-12-10). Migración **0008** aplicada y variables VAPID puestas en Vercel (2026-12-10). Falta probar con «Probar aviso» y una reserva real.
+   - Avisos push al panel: Web Push implementado (2026-12-10). Migración **0008** aplicada y variables VAPID puestas en Vercel (2026-12-10). Probado en producción (2026-12-10): «Probar aviso» y reserva real llegan en Mac y en iPhone (PWA en pantalla de inicio).
 
 ### 🟡 Media Prioridad
 

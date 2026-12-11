@@ -20,6 +20,7 @@ import type {
   BookingStatus,
   StaffRole,
 } from "./supabase/types";
+import { isSupabaseConfigured } from "./supabase/config";
 
 const BOOKINGS_STORAGE_KEY = "ulular_bookings_v1";
 const BLACKOUTS_STORAGE_KEY = "ulular_blackouts_v1";
@@ -49,8 +50,14 @@ export const DEFAULT_OPERATIONAL_SETTINGS: OperationalSettings = {
   whatsappNumber: WHATSAPP_NUMBER,
   // Lo define GOOGLE_CALENDAR_ID en el servidor; aquí solo se muestra.
   googleCalendarId: "",
-  adminAccessPin: "ulular2026",
+  adminAccessPin: "",
 };
+
+/**
+ * PIN del modo demo (sin Supabase). No protege nada real: en modo demo todo
+ * vive en el navegador. Con Supabase el panel solo acepta Google + allowlist.
+ */
+export const DEMO_ADMIN_PIN = "demo";
 
 export interface StaffMember {
   id: string;
@@ -59,23 +66,24 @@ export interface StaffMember {
   role: StaffRole;
 }
 
+/** Cuentas ficticias del modo demo. Nunca pongas correos reales aquí. */
 export const DEFAULT_STAFF_LIST: StaffMember[] = [
   {
     id: "staff-dev-1",
-    email: "raelvega33@gmail.com",
-    name: "Rael",
+    email: "desarrollo@ulular.demo",
+    name: "Desarrollo (demo)",
     role: "developer",
   },
   {
     id: "staff-superadmin-1",
-    email: "ulularsala@gmail.com",
-    name: "Administración Ulular",
+    email: "administracion@ulular.demo",
+    name: "Administración (demo)",
     role: "superadmin",
   },
   {
     id: "staff-admin-1",
-    email: "staff.ulular@gmail.com",
-    name: "Staff Cabina",
+    email: "cabina@ulular.demo",
+    name: "Staff cabina (demo)",
     role: "admin",
   },
 ];
@@ -106,7 +114,7 @@ export function getSeedBookings(): BookingRow[] {
       code: "UL-7K2Q",
       band_name: "Los Ecos del Centro",
       contact_name: "Mateo Rivera",
-      phone: "4423109876",
+      phone: "4420000001",
       starts_at: buildQueretaroIso(tomorrow, 18),
       ends_at: buildQueretaroIso(tomorrow, 20),
       hours: 2,
@@ -124,7 +132,7 @@ export function getSeedBookings(): BookingRow[] {
       code: "UL-9M4P",
       band_name: "Ruido Queretano",
       contact_name: "Valeria Soto",
-      phone: "4428192234",
+      phone: "4420000002",
       starts_at: buildQueretaroIso(twoDays, 19),
       ends_at: buildQueretaroIso(twoDays, 21),
       hours: 2,
@@ -492,33 +500,6 @@ export function loadStoredStaffList(): StaffMember[] {
       }
     }
 
-    // Asegurar que raelvega33@gmail.com siempre exista con rol developer
-    const hasDev = list.some(
-      (s) => s.email.toLowerCase() === "raelvega33@gmail.com",
-    );
-    if (!hasDev) {
-      list = [
-        {
-          id: "staff-dev-1",
-          email: "raelvega33@gmail.com",
-          name: "Rael",
-          role: "developer",
-        },
-        ...list,
-      ];
-      saveStoredStaffList(list);
-    } else {
-      const updated = list.map((s) =>
-        s.email.toLowerCase() === "raelvega33@gmail.com"
-          ? { ...s, role: "developer" as StaffRole, name: s.name || "Rael" }
-          : s,
-      );
-      if (JSON.stringify(updated) !== JSON.stringify(list)) {
-        list = updated;
-        saveStoredStaffList(list);
-      }
-    }
-
     return list;
   } catch {
     return DEFAULT_STAFF_LIST;
@@ -579,6 +560,9 @@ export function loadAdminSession(): AdminSession | null {
 export function authenticateAdminByEmail(
   emailInput: string,
 ): { ok: true; session: AdminSession } | { ok: false; error: string } {
+  if (isSupabaseConfigured()) {
+    return { ok: false, error: "El acceso al panel es solo con Google." };
+  }
   const email = emailInput.trim().toLowerCase();
   const staff = loadStoredStaffList();
   const matched = staff.find((s) => s.email.toLowerCase() === email);
@@ -610,11 +594,14 @@ export function authenticateAdmin(
   emailInput: string,
   pinInput: string,
 ): { ok: true; session: AdminSession } | { ok: false; error: string } {
+  if (isSupabaseConfigured()) {
+    return { ok: false, error: "El acceso al panel es solo con Google." };
+  }
   const email = emailInput.trim().toLowerCase();
   const pin = pinInput.trim();
   const staff = loadStoredStaffList();
   const settings = loadOperationalSettings();
-  const expectedPin = settings.adminAccessPin || "ulular2026";
+  const expectedPin = settings.adminAccessPin || DEMO_ADMIN_PIN;
 
   const matched = staff.find((s) => s.email.toLowerCase() === email);
   if (!matched) {
