@@ -315,7 +315,7 @@ Detalles:
    - **«Lugar»**
    - **«Etiqueta»**: Tocada, Open Mic, Live Session, Aniversario, Noche de Museos, Jam o Especial
    - **«Descripción»** (opcional)
-3. **Flyer:** sube una imagen de **máximo 1.5 MB** o pega la liga de la imagen. Si pesa más, comprímela, por ejemplo en <https://squoosh.app>.
+3. **Flyer:** sube la imagen (JPG, PNG o WebP, hasta 15 MB) o pega la liga de la imagen. El panel la reduce sola para que cargue rápido; espera a que aparezca la vista previa y luego guarda.
 4. Toca **«Publicar evento»**. Aparece en el sitio en unos minutos.
 5. **Editar:** toca el **lápiz** del evento, cambia lo necesario y toca **«Guardar cambios»** (o **«Cancelar»** para salir sin cambios).
 6. **Quitar:** toca el **bote de basura** y confirma.

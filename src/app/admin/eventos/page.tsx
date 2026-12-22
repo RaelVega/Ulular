@@ -6,8 +6,11 @@ import {
   deleteEvent,
   listAdminEvents,
   loadSampleEvents,
+  removeFlyer,
   saveEvent,
+  uploadFlyer,
 } from "@/lib/data/admin";
+import { compressFlyer, type CompressedFlyer } from "@/lib/flyers";
 import {
   formatEventDateLabel,
   isUpcomingEvent,
@@ -47,6 +50,21 @@ export default function AdminEventosPage() {
   const [feedback, setFeedbackState] = useState<{ ok: boolean; text: string } | null>(null);
   const setFeedback = (text: string | null, ok = false) =>
     setFeedbackState(text === null ? null : { ok, text });
+  // Flyer elegido pero aún sin subir: se sube al guardar el evento.
+  const [pendingFlyer, setPendingFlyer] = useState<{ data: CompressedFlyer; preview: string } | null>(null);
+  const [isProcessingFlyer, setIsProcessingFlyer] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Libera la vista previa local al cambiarla o al salir.
+  useEffect(() => {
+    if (!pendingFlyer) return;
+    return () => URL.revokeObjectURL(pendingFlyer.preview);
+  }, [pendingFlyer]);
+
+  const clearFlyer = () => {
+    setPendingFlyer(null);
+    setForm((prev) => ({ ...prev, flyerUrl: "" }));
+  };
 
   const reload = () => {
     listAdminEvents()
@@ -63,21 +81,23 @@ export default function AdminEventosPage() {
     reload();
   }, []);
 
-  const handleFlyerUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFlyerUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
-    // El flyer se guarda embebido en el evento; imágenes grandes inflan la BD.
-    if (file.size > 1_500_000) {
-      setFeedback("El flyer pesa más de 1.5 MB. Comprímelo o usa una URL.");
-      return;
+    setFeedback(null);
+    setIsProcessingFlyer(true);
+    try {
+      const data = await compressFlyer(file);
+      setPendingFlyer({ data, preview: URL.createObjectURL(data.full) });
+      setForm((prev) => ({ ...prev, flyerUrl: "" }));
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "No se pudo preparar el flyer.");
+    } finally {
+      setIsProcessingFlyer(false);
+      // Permite volver a elegir el mismo archivo.
+      input.value = "";
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setForm((prev) => ({ ...prev, flyerUrl: reader.result as string }));
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -87,24 +107,42 @@ export default function AdminEventosPage() {
       return;
     }
 
+    if (isSaving || isProcessingFlyer) return;
+    setIsSaving(true);
+    let flyerUrl = form.flyerUrl?.trim() ? form.flyerUrl.trim() : undefined;
+    let uploadedUrl: string | null = null;
+    if (pendingFlyer) {
+      const up = await uploadFlyer(pendingFlyer.data);
+      if (!up.ok) {
+        setIsSaving(false);
+        setFeedback(up.error);
+        return;
+      }
+      flyerUrl = uploadedUrl = up.url;
+    }
+
     const clean: Omit<UlularEvent, "id"> = {
       title: form.title.trim().toLowerCase(),
       date: form.date,
       time: form.time,
       venue: form.venue.trim(),
       tag: form.tag,
-      flyerUrl: form.flyerUrl?.trim() ? form.flyerUrl.trim() : undefined,
+      flyerUrl,
       description: form.description?.trim()
         ? form.description.trim()
         : undefined,
     };
 
     const res = await saveEvent(clean, editingId ?? undefined);
+    setIsSaving(false);
     if (!res.ok) {
+      // El evento no se guardó: no dejar el flyer recién subido huérfano.
+      if (uploadedUrl) await removeFlyer(uploadedUrl);
       setFeedback(res.error);
       return;
     }
     reload();
+    setPendingFlyer(null);
     setEditingId(null);
     setForm({ ...EMPTY_FORM, date: todayInQueretaro() });
     setFeedback(
@@ -116,6 +154,7 @@ export default function AdminEventosPage() {
   };
 
   const startEdit = (ev: UlularEvent) => {
+    setPendingFlyer(null);
     setEditingId(ev.id);
     setForm({
       title: ev.title,
@@ -147,6 +186,7 @@ export default function AdminEventosPage() {
     reload();
     if (editingId === id) {
       setEditingId(null);
+      setPendingFlyer(null);
       setForm({ ...EMPTY_FORM, date: todayInQueretaro() });
     }
     setFeedback("Evento eliminado.", true);
@@ -160,6 +200,7 @@ export default function AdminEventosPage() {
     }
     reload();
     setEditingId(null);
+    setPendingFlyer(null);
     setForm({ ...EMPTY_FORM, date: todayInQueretaro() });
     setFeedback("Se cargaron los eventos de ejemplo.", true);
   };
@@ -194,6 +235,7 @@ export default function AdminEventosPage() {
                 type="button"
                 onClick={() => {
                   setEditingId(null);
+                  setPendingFlyer(null);
                   setForm({ ...EMPTY_FORM, date: todayInQueretaro() });
                 }}
                 className="font-mono-specs text-xs text-ash underline cursor-pointer"
@@ -306,28 +348,38 @@ export default function AdminEventosPage() {
             <input
               id="ev-flyer"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleFlyerUpload}
+              disabled={isProcessingFlyer || isSaving}
               className="w-full text-xs text-ash file:mr-3 file:py-2 file:px-3 file:border file:border-tolex file:bg-ink-2 file:text-bone file:font-mono-specs file:cursor-pointer"
             />
             <input
               type="url"
-              value={form.flyerUrl ?? ""}
-              onChange={(e) => setForm({ ...form, flyerUrl: e.target.value })}
+              value={pendingFlyer ? "" : (form.flyerUrl ?? "")}
+              onChange={(e) => {
+                setPendingFlyer(null);
+                setForm({ ...form, flyerUrl: e.target.value });
+              }}
+              aria-label="URL del flyer"
               placeholder="...o pega la URL del flyer"
               className="mt-2 w-full min-h-[42px] px-3 bg-ink-2 border border-tolex text-bone text-sm font-mono-specs"
             />
-            {form.flyerUrl && (
+            {isProcessingFlyer && (
+              <p className="mt-2 font-mono-specs text-xs text-ash" role="status">
+                Preparando el flyer…
+              </p>
+            )}
+            {(pendingFlyer || form.flyerUrl) && (
               <div className="mt-2 flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={form.flyerUrl}
+                  src={pendingFlyer?.preview ?? form.flyerUrl}
                   alt="Vista previa de flyer"
                   className="w-16 h-20 object-cover border border-bone"
                 />
                 <button
                   type="button"
-                  onClick={() => setForm({ ...form, flyerUrl: "" })}
+                  onClick={clearFlyer}
                   aria-label="Quitar flyer"
                   title="Quitar flyer"
                   className="inline-flex items-center justify-center w-9 h-9 border border-tolex text-ash hover:text-bone cursor-pointer"
@@ -368,8 +420,19 @@ export default function AdminEventosPage() {
             </p>
           )}
 
-          <AdminButton type="submit" variant="primary" className="w-full">
-            {editingId ? "Guardar cambios" : "Publicar evento"}
+          <AdminButton
+            type="submit"
+            variant="primary"
+            className="w-full"
+            disabled={isSaving || isProcessingFlyer}
+          >
+            {isSaving
+              ? pendingFlyer
+                ? "Subiendo flyer…"
+                : "Guardando…"
+              : editingId
+                ? "Guardar cambios"
+                : "Publicar evento"}
           </AdminButton>
         </form>
 

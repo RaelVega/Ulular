@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { flyerThumbUrl } from "@/lib/flyers";
 import { useEffect, useRef, useState } from "react";
 import { useDialogKeys } from "@/components/ui/useDialogKeys";
 import type { UlularEvent } from "@/lib/constants";
@@ -20,9 +21,9 @@ export interface EventsSectionProps {
   initialEvents?: UlularEvent[];
 }
 
-/** Miniatura ligera para los flyers propios de /public/eventos (240 px). */
+/** Miniatura ligera: flyers de /public/eventos y los subidos a Supabase Storage. */
 function flyerThumb(url: string): string {
-  return /^\/eventos\/[\w.-]+\.jpg$/.test(url) ? url.replace("/eventos/", "/eventos/thumbs/") : url;
+  return flyerThumbUrl(url, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
 }
 
 function extractDayAndMonth(dateStr: string): { day: string; month: string } {

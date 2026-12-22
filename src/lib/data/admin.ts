@@ -35,6 +35,14 @@ import {
   saveStoredEvents,
   saveStoredSocialLinks,
 } from "../events-store";
+import {
+  blobToDataUrl,
+  FLYERS_BUCKET,
+  flyerStoragePath,
+  flyerThumbPath,
+  newFlyerPath,
+  type CompressedFlyer,
+} from "../flyers";
 import { createSupabaseBrowserClient } from "../supabase/client";
 import { isSupabaseConfigured } from "../supabase/config";
 import type {
@@ -507,6 +515,40 @@ export async function listAdminEvents(): Promise<UlularEvent[]> {
 }
 
 /** Crea (sin `id`) o actualiza un evento. */
+/**
+ * Sube un flyer ya comprimido. Supabase: bucket público `flyers` (completo +
+ * miniatura) y devuelve la URL pública. Demo: data URL en el navegador.
+ */
+export async function uploadFlyer(flyer: CompressedFlyer): Promise<DataResult<{ url: string }>> {
+  if (!isSupabaseConfigured()) {
+    return { ok: true, url: await blobToDataUrl(flyer.full) };
+  }
+  const supabase = createSupabaseBrowserClient();
+  const bucket = supabase.storage.from(FLYERS_BUCKET);
+  const path = newFlyerPath(flyer.ext);
+  const options = { contentType: flyer.mime, cacheControl: "31536000", upsert: false };
+  const full = await bucket.upload(path, flyer.full, options);
+  if (full.error) {
+    return { ok: false, error: errorMessage(full.error, "No se pudo subir el flyer.") };
+  }
+  const thumb = await bucket.upload(flyerThumbPath(path), flyer.thumb, options);
+  if (thumb.error) {
+    await bucket.remove([path]);
+    return { ok: false, error: errorMessage(thumb.error, "No se pudo subir el flyer.") };
+  }
+  return { ok: true, url: bucket.getPublicUrl(path).data.publicUrl };
+}
+
+/** Borra del Storage un flyer subido por el panel (y su miniatura). Otras URLs se ignoran. */
+export async function removeFlyer(url: string | null | undefined): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  const path = flyerStoragePath(url, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+  if (!path) return;
+  const supabase = createSupabaseBrowserClient();
+  // Si falla solo queda un archivo huérfano; el evento ya se guardó bien.
+  await supabase.storage.from(FLYERS_BUCKET).remove([path, flyerThumbPath(path)]);
+}
+
 export async function saveEvent(
   event: Omit<UlularEvent, "id">,
   id?: string,
@@ -521,11 +563,19 @@ export async function saveEvent(
     return { ok: true };
   }
   const supabase = createSupabaseBrowserClient();
+  let previousFlyer: string | null = null;
+  if (id) {
+    const { data } = await supabase.from("events").select("flyer_url").eq("id", id).maybeSingle();
+    previousFlyer = (data as { flyer_url: string | null } | null)?.flyer_url ?? null;
+  }
   const row = { ...ulularEventToEventRow(event), updated_at: new Date().toISOString() };
   const { error } = id
     ? await supabase.from("events").update(row).eq("id", id)
     : await supabase.from("events").insert(row);
   if (error) return { ok: false, error: errorMessage(error, "No se pudo guardar el evento.") };
+  if (previousFlyer && previousFlyer !== row.flyer_url) {
+    await removeFlyer(previousFlyer);
+  }
   await listAdminEvents();
   return { ok: true };
 }
@@ -536,8 +586,11 @@ export async function deleteEvent(id: string): Promise<DataResult<object>> {
     return { ok: true };
   }
   const supabase = createSupabaseBrowserClient();
+  const { data } = await supabase.from("events").select("flyer_url").eq("id", id).maybeSingle();
+  const flyer = (data as { flyer_url: string | null } | null)?.flyer_url ?? null;
   const { error } = await supabase.from("events").delete().eq("id", id);
   if (error) return { ok: false, error: errorMessage(error, "No se pudo eliminar el evento.") };
+  await removeFlyer(flyer);
   await listAdminEvents();
   return { ok: true };
 }
