@@ -82,7 +82,7 @@
    - **`NEXT_PUBLIC_SITE_URL`** con el dominio real (canónicas, sitemap, Open Graph, origen fijo del login). Por defecto `https://ulular.mx`.
    - **Monitoreo de errores:** Sentry integrado (2026-12-10). DSN puesto en `.env.local` y probado desde el navegador (Sentry respondió 200). Variable puesta en Vercel y verificada en producción (2026-12-23): llegan los errores del navegador y del servidor (`/api/monitoring/prueba`, solo staff). Sentry en plan Developer (gratis, 1 usuario, 30 días de retención). Opcional: subir mapas de código con `SENTRY_AUTH_TOKEN` para ver las líneas exactas de errores del navegador.
    - **Dependencias con cambio mayor:** Next 16 (3 avisos moderados de Next y uno de su PostCSS interno, solo en build) y Zod 4 (aviso de memoria; mitigado con cuerpos de máx. 8 KB y esquemas sin listas).
-   - Bajo: imágenes JPG sin WebP/AVIF (`next/image`), íconos del header de 40 px (AA pide 24; Apple recomienda 44). Resuelto (2026-12-10): la lista demo de staff, el PIN y los teléfonos de muestra son ficticios (`@ulular.demo`, PIN `demo`).
+   - ~~Imágenes JPG sin WebP~~: resuelto el 2026-12-23, todas las imágenes del sitio público pasan por `next/image` (WebP a la medida de la pantalla). Bajo: íconos del header de 40 px (AA pide 24; Apple recomienda 44). Resuelto (2026-12-10): la lista demo de staff, el PIN y los teléfonos de muestra son ficticios (`@ulular.demo`, PIN `demo`).
 
 1. **Google Calendar Real (Service Account)**
    - Crear proyecto en Google Cloud Console y habilitar **Google Calendar API**.

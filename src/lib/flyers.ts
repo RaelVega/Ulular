@@ -45,6 +45,15 @@ export function flyerStoragePath(url: string | null | undefined, supabaseUrl: st
   return /^[\w-]+\.(webp|jpg)$/.test(path) ? path : null;
 }
 
+/**
+ * ¿`next/image` puede optimizar este flyer? Solo los de `/public/eventos` y los
+ * de nuestro bucket (el único host remoto permitido en `next.config.ts`). Una
+ * data URL (modo demo) o cualquier otro host se pinta tal cual.
+ */
+export function canOptimizeFlyer(url: string, supabaseUrl: string): boolean {
+  return /^\/eventos\/(thumbs\/)?[\w-]+\.(jpg|webp)$/.test(url) || flyerStoragePath(url, supabaseUrl) !== null;
+}
+
 /** Ruta de la miniatura que acompaña a un flyer subido. */
 export function flyerThumbPath(path: string): string {
   return path.replace(/\.(webp|jpg)$/, `${THUMB_SUFFIX}.$1`);

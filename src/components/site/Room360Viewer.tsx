@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { BrandIcon } from "@/components/ui/BrandIcon";
 import { Button } from "@/components/ui/Button";
 
@@ -35,13 +36,10 @@ export function Room360Viewer({
         aria-label="Recorrido 360° de Ulular Sala de Ensayo (abre YouTube)"
         className="group relative block aspect-video w-full overflow-hidden border border-tolex bg-black"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src="/brand/sala-360-hd.jpg"
-          width={1920}
-          height={1080}
-          loading="lazy"
-          decoding="async"
+          fill
+          sizes="(min-width: 1280px) 1200px, 100vw"
           alt="Vista panorámica interior de Ulular Sala de Ensayo equipada con batería, amplificadores, iluminación y paneles acústicos"
           className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
         />

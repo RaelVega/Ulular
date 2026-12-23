@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { flyerThumbUrl } from "@/lib/flyers";
+import Image from "next/image";
+import { canOptimizeFlyer, flyerThumbUrl } from "@/lib/flyers";
 import { useEffect, useRef, useState } from "react";
 import { useDialogKeys } from "@/components/ui/useDialogKeys";
 import type { UlularEvent } from "@/lib/constants";
@@ -24,6 +25,11 @@ export interface EventsSectionProps {
 /** Miniatura ligera: flyers de /public/eventos y los subidos a Supabase Storage. */
 function flyerThumb(url: string): string {
   return flyerThumbUrl(url, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+}
+
+/** Solo /public/eventos y nuestro bucket pasan por next/image (WebP a medida). */
+function canOptimize(url: string): boolean {
+  return canOptimizeFlyer(flyerThumb(url), process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
 }
 
 function extractDayAndMonth(dateStr: string): { day: string; month: string } {
@@ -205,15 +211,13 @@ export function EventsSection({ showAll = false, initialEvents = [] }: EventsSec
                       title="Ver flyer completo"
                       className="group relative w-14 h-16 overflow-hidden border border-tolex hover:border-accent cursor-pointer shrink-0"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={flyerThumb(ev.flyerUrl)}
                         alt={`Flyer de ${ev.title}`}
-                        width={56}
-                        height={64}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                        fill
+                        sizes="56px"
+                        unoptimized={!canOptimize(ev.flyerUrl)}
+                        className="object-cover group-hover:scale-110 transition-transform"
                       />
                     </button>
                   )}
@@ -320,12 +324,14 @@ export function EventsSection({ showAll = false, initialEvents = [] }: EventsSec
               </button>
             </div>
             {selectedFlyer.flyerUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={selectedFlyer.flyerUrl}
                 alt={`Flyer de ${selectedFlyer.title}`}
-                decoding="async"
-                className="w-full max-h-[72svh] object-contain border border-tolex"
+                width={1200}
+                height={1500}
+                sizes="(min-width: 640px) 480px, 100vw"
+                unoptimized={!canOptimize(selectedFlyer.flyerUrl)}
+                className="w-full h-auto max-h-[72svh] object-contain border border-tolex"
               />
             )}
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitWithin, flyerStoragePath, flyerThumbPath, flyerThumbUrl, newFlyerPath } from "../flyers";
+import { canOptimizeFlyer, fitWithin, flyerStoragePath, flyerThumbPath, flyerThumbUrl, newFlyerPath } from "../flyers";
 
 const SB = "https://abc.supabase.co";
 const PUB = `${SB}/storage/v1/object/public/flyers`;
@@ -32,6 +32,17 @@ describe("flyers", () => {
     expect(flyerThumbUrl(`${PUB}/abc.webp`, SB)).toBe(`${PUB}/abc-thumb.webp`);
     expect(flyerThumbUrl("https://otro.sitio/flyer.png", SB)).toBe("https://otro.sitio/flyer.png");
     expect(flyerThumbUrl(`${PUB}/abc.webp`)).toBe(`${PUB}/abc.webp`);
+  });
+
+  it("canOptimizeFlyer solo acepta /public/eventos y nuestro bucket", () => {
+    expect(canOptimizeFlyer("/eventos/dojua.jpg", SB)).toBe(true);
+    expect(canOptimizeFlyer("/eventos/thumbs/dojua.jpg", SB)).toBe(true);
+    expect(canOptimizeFlyer(`${PUB}/abc.webp`, SB)).toBe(true);
+    expect(canOptimizeFlyer(`${PUB}/abc-thumb.webp`, SB)).toBe(true);
+    expect(canOptimizeFlyer("/eventos/../secreto.jpg", SB)).toBe(false);
+    expect(canOptimizeFlyer("data:image/webp;base64,AAAA", SB)).toBe(false);
+    expect(canOptimizeFlyer("https://otro.sitio/flyer.png", SB)).toBe(false);
+    expect(canOptimizeFlyer(`${PUB}/abc.webp`, "")).toBe(false);
   });
 
   it("newFlyerPath genera nombres únicos válidos", () => {

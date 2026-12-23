@@ -60,6 +60,16 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  images: {
+    // next/image entrega WebP y ajusta el tamaño a la pantalla.
+    formats: ["image/webp"],
+    // Igual que las fotos de /public: un día (cada conversión cuenta en Vercel).
+    minimumCacheTTL: 86400,
+    // Único host remoto: los flyers del bucket público de Supabase.
+    remotePatterns: supabaseHost
+      ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/flyers/**" }]
+      : [],
+  },
   allowedDevOrigins: ["192.168.1.113", "192.168.1.106", "192.168.1.79", "192.168.1.72", "192.168.1.65", "192.168.1.*"],
   async headers() {
     return [

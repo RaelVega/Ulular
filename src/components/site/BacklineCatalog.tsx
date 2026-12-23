@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useDialogKeys } from "@/components/ui/useDialogKeys";
@@ -160,11 +161,12 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
                         : "aspect-[4/3.2]"
                     }`}
                   >
-                    <img
+                    <Image
                       src={item.cleanImage}
                       alt={item.name}
-                      loading="lazy"
-                      className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.03] ${
+                      fill
+                      sizes="(min-width: 1024px) 400px, (min-width: 768px) 50vw, 100vw"
+                      className={`transition-transform duration-500 group-hover:scale-[1.03] ${
                         item.aspect === "tall"
                           ? "object-contain bg-black/40"
                           : "object-cover"
@@ -313,10 +315,13 @@ export function BacklineCatalog({ variant = "full" }: BacklineCatalogProps) {
 
             <div className="mt-4 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
               <div className="md:col-span-7 bg-black/70 border border-tolex p-2 flex items-center justify-center">
-                <img
+                <Image
                   src={selectedItem.cleanImage}
                   alt={selectedItem.name}
-                  className="max-h-[62vh] w-auto object-contain"
+                  width={1200}
+                  height={1200}
+                  sizes="(min-width: 768px) 700px, 100vw"
+                  className="h-auto max-h-[62vh] w-auto object-contain"
                 />
               </div>
               <div className="md:col-span-5 flex flex-col justify-between gap-4">
