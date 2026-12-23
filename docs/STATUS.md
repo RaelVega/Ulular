@@ -115,9 +115,7 @@
    - La API key de Google Maps capturada en Ajustes solo vive en el `localStorage` del admin (sirve para probar con sesión de staff). Para el público: `GOOGLE_MAPS_API_KEY` en el servidor.
 6. ~~**Contrato visual vs. `DESIGN.md`**~~: decidido el 2026-12-23, se mantienen los acentos de color. `DESIGN.md` (§1, §2.1, §10) y `AGENTS.md` ya describen la paleta real: grises + un acento por tokens, estados `ok`/`danger` y logos de marca a color.
 
-7. **Galería Manual de Coberturas** *(decisión confirmada: manual)*
-   - Panel admin `/admin/coberturas` para subir fotos, título, fecha y descripción, reordenar y eliminar.
-   - API route para subida a `/public/coberturas/` + store `coberturas-store.ts` + componente público `CoverageGallery.tsx`.
+7. ~~**Galería de coberturas**~~: **descartada el 2026-12-23.** Instagram ya cumple esa función (la sala lo actualiza y el servicio de fotografía enlaza a sus galerías), la cartelera ya sirve de archivo visual de eventos, y una galería sin fotos nuevas con regularidad se ve abandonada. Se puede retomar después del lanzamiento si el cliente lo pide. **Si se retoma:** guardar las fotos en Supabase Storage (como los flyers), no en `/public/coberturas/`, que en Vercel es de solo lectura.
 
 ### 🟢 Baja Prioridad
 

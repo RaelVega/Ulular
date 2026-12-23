@@ -11,9 +11,9 @@ Sitio público (marketing + SEO local) y web app de administración para reserva
 | WhatsApp de la sala | **442 406 7325** → `https://wa.me/524424067325` |
 | Canal de difusión | [Grupo de WhatsApp](https://chat.whatsapp.com/LUIiBmdEUHS29vQSUsjmR5) → botón "Únete al canal" en el home, en el footer y en la pantalla de reserva recibida |
 | Cancelación | 24h de anticipación |
-| Color | **100% monocromo** (negro, hueso, grises). Sin color de acento fijo (acento configurable en el sitio) |
+| Color | Base monocroma (negro, hueso, grises) + **un acento** elegible (morado por defecto en oscuro, rojo en claro). Decidido el 2026-12-23, ver `DESIGN.md §2.1` |
 | SEO | **Fase SEO pospuesta** hasta tener acceso al GBP. Solo entra lo básico que viene con Next.js (títulos, `lang="es-MX"`, sitemap), sin trabajo dedicado |
-| Galería de coberturas | **Manual** desde el panel admin (subida y gestión de fotos/títulos/fechas) |
+| Galería de coberturas | **Descartada** (2026-12-23): Instagram cumple esa función. Si se retoma, manual desde el panel y con Supabase Storage |
 
 ### Horarios
 | Día | Horario | Reserva online |
@@ -143,7 +143,7 @@ Logo original en `public/brand/ulular-original.png` y SVG en `public/brand/ulula
 | 3. Reservas | Disponibilidad, formulario, página de estado, expiración de pendientes | ✅ Completada (modo local) |
 | 4. Panel admin | Login Google, roles (`developer`/`superadmin`/`admin`), agenda, acciones + WhatsApp, ajustes | ✅ Completada (modo local) |
 | 5. Google Calendar | Service Account, eventos, `freeBusy`, webhook | 🟡 Código listo, falta Service Account |
-| 6. Galería coberturas | Galería manual desde panel admin | ⏳ Pendiente de implementar |
+| 6. Galería coberturas | Galería manual desde panel admin | ❌ Descartada (2026-12-23), ver `STATUS.md` |
 | 7. Producción | Supabase real, Google OAuth, dominio, Vercel, variables de entorno | ⏳ Pendiente |
 | ⏸ SEO | JSON-LD, landing `/sala-de-ensayo-queretaro`, Search Console, GBP | ⏸ Pospuesta hasta acceso al GBP |
 
