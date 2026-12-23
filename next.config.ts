@@ -59,6 +59,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Las pruebas E2E compilan aparte (modo demo) para no pisar el build normal.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   images: {
     // next/image entrega WebP y ajusta el tamaño a la pantalla.

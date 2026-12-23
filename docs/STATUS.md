@@ -14,7 +14,7 @@
 | Auth | Supabase Auth + Google OAuth | ✅ Funciona con `raelvega33@gmail.com` (app OAuth en modo Prueba); en modo demo: selector + PIN |
 | Calendar | Google Calendar API (Service Account) | 🟡 Modo simulado (`sim-ul-...`) |
 | Hosting | Vercel | 🟡 Versión de prueba en https://ulular.vercel.app (Hobby); falta hosting de producción |
-| Tests | Vitest (69 tests / 11 suites) · E2E Playwright en modo demo (26/26) | 🟡 Falta E2E contra Supabase real |
+| Tests | Vitest (104 tests / 17 suites) · E2E Playwright en el repo (`e2e/`, 20 pruebas × celular y escritorio = 40) | 🟡 E2E en modo demo; falta contra un Supabase de pruebas |
 
 ---
 
@@ -81,7 +81,8 @@
    - **`NEXT_PUBLIC_SITE_INDEXABLE=true`** solo al lanzar con el dominio real (sin ella, el sitio no se indexa).
    - **`NEXT_PUBLIC_SITE_URL`** con el dominio real (canónicas, sitemap, Open Graph, origen fijo del login). Por defecto `https://ulular.mx`.
    - **Monitoreo de errores:** Sentry integrado (2026-12-10). DSN puesto en `.env.local` y probado desde el navegador (Sentry respondió 200). Variable puesta en Vercel y verificada en producción (2026-12-23): llegan los errores del navegador y del servidor (`/api/monitoring/prueba`, solo staff). Sentry en plan Developer (gratis, 1 usuario, 30 días de retención). Opcional: subir mapas de código con `SENTRY_AUTH_TOKEN` para ver las líneas exactas de errores del navegador.
-   - **Dependencias con cambio mayor:** Next 16 (3 avisos moderados de Next y uno de su PostCSS interno, solo en build) y Zod 4 (aviso de memoria; mitigado con cuerpos de máx. 8 KB y esquemas sin listas).
+   - **Dependencias con cambio mayor:** Next 16 (avisos de Next y de su PostCSS interno, solo en build) y Zod 4 (aviso de memoria; mitigado con cuerpos de máx. 8 KB y esquemas sin listas). **Al 2026-12-23 `npm audit` ya marca PostCSS y Zod como gravedad alta** (2 altas, 2 moderadas; la otra moderada es `semver`, de `eslint-config-next`, solo desarrollo).
+   - **Error de hidratación intermitente en `/reservar` (hallazgo del 2026-12-23):** React #418 («server rendered HTML…») en ~1 de cada 32 cargas, solo en el build de producción y solo en esa página; no se reproduce en desarrollo (que daría el mensaje completo). React se recupera solo volviendo a pintar la página, así que la persona no ve nada roto. Sospecha: algo del minicalendario o de las reservas de muestra que depende de la hora. Relacionado y seguro: `/reservar` es estática (ISR 5 min) y arma los 14 días con la fecha de cuando se generó, así que la primera visita después de medianoche también hidrata con fechas viejas. Las pruebas E2E lo toleran solo en `/reservar`, con comentario (`KNOWN.hydration`).
    - ~~Imágenes JPG sin WebP~~: resuelto el 2026-12-23, todas las imágenes del sitio público pasan por `next/image` (WebP a la medida de la pantalla). ~~Íconos del header de 40 px~~: resuelto el 2026-12-23, ahora miden 44×44 con 8 px de separación (`DESIGN.md §9`). Resuelto (2026-12-10): la lista demo de staff, el PIN y los teléfonos de muestra son ficticios (`@ulular.demo`, PIN `demo`).
 
 1. **Google Calendar Real (Service Account)**
@@ -123,7 +124,7 @@
    - ~~WhatsApp~~: hecho el 2026-12-08 (constantes, `.env.local` y limpieza del número de pruebas guardado en el navegador).
    - Google Calendar: correo de la sala (en `src/lib/bookings-store.ts` y `.env.local`).
 9. **Deploy a Vercel:** configurar todas las variables de entorno en Vercel Dashboard.
-10. **Pruebas E2E con Playwright contra Supabase real** (las políticas RLS ya se validaron con PGlite; el flujo demo con Playwright pasa 26/26 pero los scripts viven fuera del repo).
+10. **Pruebas E2E con Playwright**: en el repo desde el 2026-12-23 (`npm run test:e2e`). Corren en **modo demo** (build aparte en `.next-e2e`, sin Supabase, Sentry ni Turnstile) para no crear reservas reales, no mandar avisos push al staff y no chocar con el límite por IP. Cubren: las 7 páginas públicas (carga, sin desborde, axe WCAG 2.1 AA sin los iframes de terceros, sin errores de consola), 404, imágenes para compartir, reservar de punta a punta (ocupado, 2 horas, datos, página de estado, cancelar con dígitos equivocados y correctos, horario liberado), validaciones, lunes por WhatsApp, menú con Esc y foco, anclas viejas, botones de 44 px y panel demo. Reloj fijo en el miércoles 6 de enero de 2027 para las pruebas que dependen de la fecha. **Falta:** correrlas contra un proyecto de Supabase *de pruebas* (no el de la versión en línea) para cubrir RLS, Realtime y el límite por IP.
 
 ---
 

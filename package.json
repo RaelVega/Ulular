@@ -10,7 +10,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.26.0",
@@ -23,7 +24,9 @@
     "zod": "^3.24.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3.3.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.1.4",
     "@types/node": "^22.14.1",
     "@types/react": "^19.1.2",
@@ -34,5 +37,8 @@
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "playwright-core": "1.65.2"
   }
 }

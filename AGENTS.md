@@ -34,5 +34,5 @@ Proyecto: sitio web + sistema de reservas de **Ulular Sala de Ensayo** (Queréta
 - Componentes en `src/components/{ui,site,admin}`; lógica en `src/lib/*`.
 - Nunca exponer la service role key ni las credenciales de Google al cliente.
 - La anti-doble-reserva vive en la BD (constraint `EXCLUDE`); no depender solo de validación en el cliente.
-- Tests: Vitest para lógica (`src/lib`), Playwright para flujos. Antes de terminar: `npm run lint && npm run typecheck && npm test && npm run build`.
+- Tests: Vitest para lógica (`src/lib`), Playwright para flujos (`e2e/`, modo demo). Antes de terminar: `npm run lint && npm run typecheck && npm test && npm run build`; si el cambio toca UI o flujos, también `npm run test:e2e`.
 - Respetar `prefers-reduced-motion` y contraste AA.
