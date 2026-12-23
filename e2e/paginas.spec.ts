@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { KNOWN, collectErrors, hasHorizontalOverflow } from "./helpers";
+import { collectErrors, hasHorizontalOverflow } from "./helpers";
 
 const PAGES = [
   { path: "/", name: "inicio" },
@@ -14,12 +14,9 @@ const PAGES = [
 
 for (const { path, name } of PAGES) {
   test(`${name} carga sin errores, sin desbordes y sin fallas de accesibilidad`, async ({ page }) => {
-    // /reservar: error de hidratación intermitente (~3 % de las cargas, solo en
-    // producción). React se recupera solo. Pendiente de investigar: docs/STATUS.md.
-    const errors = collectErrors(
-      page,
-      path === "/reservar" ? [KNOWN.demoCalendarSync, KNOWN.hydration] : [KNOWN.demoCalendarSync],
-    );
+    // Antes /reservar tenía un error de hidratación intermitente (~3 %) con
+    // Next 15; con Next 16 no se reprodujo en 64 cargas. Si vuelve, esta prueba lo marca.
+    const errors = collectErrors(page);
 
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);

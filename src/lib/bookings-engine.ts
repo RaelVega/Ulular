@@ -351,8 +351,8 @@ export const BAND_NAME_MAX = 80;
 export const CONTACT_NAME_MAX = 80;
 export const NOTES_MAX = 300;
 
-/** Mensaje en español cuando falta el campo o llega con otro tipo. */
-const req = (message: string) => ({ required_error: message, invalid_type_error: message });
+/** Mensaje en español cuando falta el campo o llega con otro tipo (Zod 4: `error`). */
+const req = (message: string) => ({ error: message });
 
 export const bookingFormSchema = z.object({
   bandName: z
@@ -374,7 +374,7 @@ export const bookingFormSchema = z.object({
         const digits = val.replace(/\D/g, "");
         return digits.length >= 10 && digits.length <= 13;
       },
-      { message: "Ingresa un número de WhatsApp válido de 10 dígitos." },
+      { error: "Ingresa un número de WhatsApp válido de 10 dígitos." },
     ),
   dateStr: z
     .string(req("Selecciona una fecha válida."))
@@ -387,9 +387,7 @@ export const bookingFormSchema = z.object({
     .max(12, "Máximo 12 horas por reserva."),
   notes: z.string().trim().max(NOTES_MAX, `Las notas admiten hasta ${NOTES_MAX} caracteres.`).optional(),
   acceptRules: z.literal(true, {
-    errorMap: () => ({
-      message: "Debes aceptar los lineamientos de la sala para reservar.",
-    }),
+    error: "Debes aceptar los lineamientos de la sala para reservar.",
   }),
 });
 
@@ -406,8 +404,8 @@ export const bookingRowSchema = z
     band_name: z.string().trim().min(1).max(200),
     contact_name: z.string().max(120).nullable(),
     phone: z.string().max(20),
-    starts_at: z.string().datetime({ offset: true }),
-    ends_at: z.string().datetime({ offset: true }),
+    starts_at: z.iso.datetime({ offset: true }),
+    ends_at: z.iso.datetime({ offset: true }),
     hours: z.number().int().min(1).max(24),
     total: z.number().nonnegative(),
     paid: z.boolean(),
@@ -427,7 +425,7 @@ export const bookingRowSchema = z
     created_at: z.string().max(64),
   })
   .refine((b) => Date.parse(b.ends_at) > Date.parse(b.starts_at), {
-    message: "La hora de fin debe ser posterior al inicio.",
+    error: "La hora de fin debe ser posterior al inicio.",
     path: ["ends_at"],
   });
 

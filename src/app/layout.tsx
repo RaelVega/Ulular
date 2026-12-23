@@ -102,6 +102,9 @@ export default function RootLayout({
   return (
     <html
       lang="es-MX"
+      // Next 16: con scroll-behavior smooth en CSS, esto hace que al cambiar de
+      // página salte arriba de inmediato (como en Next 15) en vez de deslizarse.
+      data-scroll-behavior="smooth"
       className={`${montserrat.variable} ${cinzel.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <body className="antialiased selection:bg-bone selection:text-ink">
