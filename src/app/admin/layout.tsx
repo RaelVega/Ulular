@@ -233,9 +233,12 @@ export default function AdminLayout({
             <ThemeToggle compact />
             <Link
               href="/"
-              className="px-3 py-2 border border-tolex bg-ink-2 text-ash hover:text-bone hover:border-bone font-mono-specs text-xs uppercase"
+              aria-label="Volver al sitio público"
+              title="Volver al sitio público"
+              className="inline-flex items-center justify-center gap-2 h-11 min-w-11 px-3 border border-tolex bg-ink-2 text-ash hover:text-bone hover:border-bone font-mono-specs text-xs uppercase"
             >
-              ← Sitio público
+              <span aria-hidden="true">←</span>
+              <span className="hidden sm:inline">Sitio público</span>
             </Link>
           </div>
         </header>
@@ -512,7 +515,7 @@ export default function AdminLayout({
               href="/"
               aria-label="Volver al sitio público"
               title="Volver al sitio público"
-              className="inline-flex items-center justify-center w-10 h-10 border border-tolex bg-ink text-bone hover:border-bone hover:text-bone transition-colors"
+              className="inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink text-bone hover:border-bone hover:text-bone transition-colors"
             >
               <StudioIcon name="back" className="w-4 h-4" />
             </Link>

@@ -153,7 +153,7 @@ export function Header() {
           </Link>
 
           {/* Derecha: Botón Reserva tu ensayo (lg+, aparece al bajar del Hero) + Selector de color/tema + Botón de menú */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <div
               className={`hidden lg:flex items-center transition-all duration-300 ${
                 showDesktopHeaderCta
@@ -163,7 +163,7 @@ export function Header() {
             >
               <Button
                 href="/reservar"
-                className="!min-h-[40px] h-10 !py-0 px-4 text-[0.72rem] whitespace-nowrap"
+                className="!min-h-[44px] h-11 !py-0 px-4 text-[0.72rem] whitespace-nowrap"
               >
                 Reserva tu ensayo
               </Button>
@@ -175,7 +175,7 @@ export function Header() {
               aria-expanded={menuOpen}
               aria-controls="ulular-site-menu"
               aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
-              className="ulular-btn-3d inline-flex items-center justify-center text-bone border border-tolex bg-ink-2 h-10 w-10 shrink-0 cursor-pointer hover:border-accent"
+              className="ulular-btn-3d inline-flex items-center justify-center text-bone border border-tolex bg-ink-2 h-11 w-11 shrink-0 cursor-pointer hover:border-accent"
             >
               {menuOpen ? (
                 <svg
@@ -262,7 +262,7 @@ export function Header() {
                     rel="noopener noreferrer"
                     aria-label={item.label}
                     title={item.label}
-                    className="ulular-btn-3d inline-flex items-center justify-center w-10 h-10 border border-tolex bg-ink-2 hover:border-accent"
+                    className="ulular-btn-3d inline-flex items-center justify-center w-11 h-11 border border-tolex bg-ink-2 hover:border-accent"
                   >
                     <BrandIcon network={item.network} className="w-5 h-5" />
                   </a>

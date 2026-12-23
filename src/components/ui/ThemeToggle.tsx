@@ -172,7 +172,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
     ACCENT_OPTIONS.find((a) => a.id === accent) ?? ACCENT_OPTIONS[0]!;
 
   return (
-    <div className="relative inline-flex items-center gap-1.5 shrink-0">
+    <div className="relative inline-flex items-center gap-2 shrink-0">
       {/* Botón Claro / Oscuro */}
       <button
         type="button"
@@ -183,8 +183,8 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         title={
           theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"
         }
-        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-10 ${
-          compact ? "w-10 px-0" : "px-3"
+        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-11 ${
+          compact ? "w-11 px-0" : "px-3"
         } font-mono-specs text-[0.68rem] uppercase tracking-wider cursor-pointer shrink-0`}
       >
         {theme === "dark" ? (
@@ -233,8 +233,8 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
             ? "El modo de visión fija el color de acento"
             : "Probar color de acento"
         }
-        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-10 ${
-          compact ? "w-10 px-0" : "px-3"
+        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border border-tolex bg-ink-2 hover:border-accent text-bone h-11 ${
+          compact ? "w-11 px-0" : "px-3"
         } font-mono-specs text-[0.68rem] cursor-pointer shrink-0 disabled:cursor-not-allowed disabled:opacity-40`}
       >
         <span
@@ -260,9 +260,9 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         aria-expanded={visionOpen}
         aria-pressed={vision !== "normal"}
         title="Modo para daltonismo"
-        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border bg-ink-2 hover:border-accent text-bone h-10 ${
+        className={`ulular-btn-3d inline-flex items-center justify-center gap-1.5 border bg-ink-2 hover:border-accent text-bone h-11 ${
           vision !== "normal" ? "border-accent" : "border-tolex"
-        } ${compact ? "w-10 px-0" : "px-3"} font-mono-specs text-[0.68rem] cursor-pointer shrink-0`}
+        } ${compact ? "w-11 px-0" : "px-3"} font-mono-specs text-[0.68rem] cursor-pointer shrink-0`}
       >
         <svg
           viewBox="0 0 20 20"
