@@ -12,7 +12,7 @@ y un **túnel op-art** al mismo tiempo. El sitio debe sentirse como asomarse den
 oscuro, hipnótico, vibrante, técnico.
 
 - **Rock por actitud, no por clichés.** Nada de llamas, calaveras, guitarras clipart ni tipografías "metal" de plantilla.
-- **100% monocromo: negro, blanco hueso y grises.** No hay color de acento. El énfasis se logra con **inversión** (blanco sobre negro ↔ negro sobre blanco), escala tipográfica y **movimiento de los anillos**.
+- **Base monocroma + un solo acento.** Negro, blanco hueso y grises en todo; **un** color de acento a la vez (elegible por la persona) para el botón principal, la palabra resaltada de un título y los detalles activos. El énfasis también se logra con **inversión**, escala tipográfica y **movimiento de los anillos**. *(Decisión del 2026-12-23: se mantienen los acentos de color; antes el contrato era 100% monocromo.)*
 - **Analógico y técnico:** como la placa de specs en la parte trasera de un amp, o un flyer fotocopiado bien diseñado.
 - **Mobile-first:** la mayoría de las visitas y reservas serán desde el celular (ver §9).
 
@@ -22,7 +22,7 @@ Palabras clave: *vibración · eco · túnel · tolex · rejilla · specs · alt
 
 ## 2. Tokens
 
-### 2.1 Color (solo escala de grises)
+### 2.1 Color (grises + un acento)
 
 | Token | Hex | Uso |
 |---|---|---|
@@ -35,11 +35,27 @@ Palabras clave: *vibración · eco · túnel · tolex · rejilla · specs · alt
 | `--color-bone` | `#F2EFE8` | Texto principal, líneas de anillos, CTA y secciones invertidas |
 | `--color-white` | `#FFFFFF` | Solo logo y estados de máximo énfasis (foco, slot seleccionado) |
 
+**Acento** (tokens en `src/app/globals.css`, cambian con el tema y con `data-accent` en `<html>`)
+
+| Token | Uso |
+|---|---|
+| `--color-accent` | Palabra resaltada en títulos, íconos activos, bordes en hover/foco |
+| `--color-accent-fill` | Relleno del botón principal y de pestañas/filtros activos (versión más oscura, AA con texto blanco) |
+| `--color-accent-contrast` | Texto e íconos sobre `accent-fill` |
+| `--color-accent-soft` / `--color-accent-on-soft` | Fondo tenue del botón secundario y su texto (AA) |
+| `--color-ok`, `--color-danger`, `--color-danger-strong`, `--color-danger-contrast` | Estados con significado (confirmada, error, cancelar) |
+
+- Opciones del selector (`ThemeToggle`): **Morado**, **Rojo**, **Azul**, **Ámbar**, **Verde** y **Monocromo** (acento gris/hueso).
+- Por defecto: **oscuro + morado**; al pasar a claro, **rojo**. Si la persona elige otro, se respeta (sitio: durante la visita; panel: se recuerda).
+- Con un modo para daltonismo activo (§11), los tokens de acento y de estado pasan a paletas Okabe-Ito y el selector se bloquea.
+
 **Reglas**
-- **Prohibido cualquier color con matiz** (azul, rojo, verde, etc.), incluidos íconos de marcas y estados.
-- **Énfasis = inversión.** El CTA principal es un bloque `bone` con texto `ink`; en hover/tap se invierte a contorno.
+- **Un solo acento a la vez** y **solo a través de los tokens**: nada de hex sueltos de color en componentes ni colores con matiz fuera de esta tabla.
+- **El color nunca es la única señal**: estados, errores y selección siempre llevan forma, ícono o texto (ver tabla de estados).
+- **Excepción de marca:** los logos de redes y servicios (`BrandIcon`: WhatsApp, Instagram, Facebook, YouTube, TikTok, Spotify, Maps) van con sus **colores oficiales** en el sitio público, porque así se reconocen; en el panel van en gris (`grayscale`). El verde de WhatsApp (`#25D366`) también se usa en el botón flotante y en el hover de su tarjeta de redes. Fuera de los logos, ningún color de marca.
+- **Énfasis:** el CTA principal es un bloque de acento (ver §7, *Sistema de botones*); la inversión `bone`/`ink` se sigue usando en secciones y estados.
 - Las secciones pueden invertirse (fondo `bone`, texto `ink`) para crear ritmo, como máximo una o dos por página.
-- **Estados sin color** (panel y reserva): se distinguen por **relleno, tipo de borde e ícono + texto**, nunca solo por tono:
+- **Estados** (panel y reserva): se distinguen por **relleno, tipo de borde e ícono + texto**; el color (`ok`/`danger`) solo refuerza, nunca es la única señal:
 
 | Estado | Tratamiento |
 |---|---|
@@ -273,7 +289,8 @@ Estados según la tabla de §2.1.
 
 ## 10. Anti-patrones (prohibido)
 
-- ❌ **Cualquier color con matiz** (incluido el azul de acento que se descartó)
+- ❌ Colores con matiz **fuera de los tokens de acento y estado** (hex sueltos, un segundo acento, colores decorativos)
+- ❌ Comunicar algo **solo** con color (siempre con forma, ícono o texto)
 - ❌ Gradientes de color
 - ❌ Glassmorphism / `backdrop-blur` decorativo
 - ❌ `rounded-xl`, `rounded-2xl`, píldoras (excepto círculos reales)
@@ -283,8 +300,8 @@ Estados según la tabla de §2.1.
 - ❌ Grids de 3 cards iguales con ícono arriba
 - ❌ Inter, Roboto o fuentes del sistema como fuente visible
 - ❌ Emojis decorativos en la UI pública
-- ❌ Íconos genéricos llenos (usar línea fina de 1.5px, monocromo)
-- ❌ Verde WhatsApp, azul Facebook o rosa Instagram
+- ❌ Íconos genéricos llenos (usar línea fina de 1.5px; en gris/hueso, o en acento cuando están activos)
+- ❌ Colores de marca fuera de su logo (p. ej. un fondo azul Facebook o un botón con el degradado de Instagram); los logos sí van a color (ver §2.1)
 - ❌ Fotos de stock, llamas, calaveras, rayos, guitarras clipart
 - ❌ Texto en mayúsculas con fuente display (las mayúsculas son solo para Cinzel)
 - ❌ Diseñar en desktop y "encoger" a móvil

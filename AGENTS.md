@@ -4,7 +4,7 @@ Proyecto: sitio web + sistema de reservas de **Ulular Sala de Ensayo** (Queréta
 
 ## Antes de tocar cualquier UI
 1. Lee **`docs/design/DESIGN.md`** (contrato visual) y **`docs/brand/VOICE.md`** (tono y microcopy).
-2. Usa **solo los tokens** definidos (colores, tipografías, espaciados). No introduzcas colores hex nuevos. **La paleta es 100% monocroma (negro/hueso/grises): cero colores con matiz.**
+2. Usa **solo los tokens** definidos (colores, tipografías, espaciados). No introduzcas colores hex nuevos. **Paleta: negro/hueso/grises + un solo color de acento** vía los tokens `accent*` (elegible: morado, rojo, azul, ámbar, verde o monocromo) y los de estado `ok`/`danger`. Excepción de marca: los logos de redes (`BrandIcon`) con sus colores oficiales y el verde de WhatsApp en su botón flotante. El color nunca es la única señal (ver `DESIGN.md §2.1`).
 3. Revisa la sección **Anti-patrones** de `DESIGN.md` y verifica que tu cambio no caiga en ninguno.
 4. **Mobile-first**: construye para 375px primero y verifica en iPhone (375/393), iPad (768/1024) y desktop (1280+). Ver `DESIGN.md §9`.
 5. Las animaciones de anillos siguen el catálogo de `DESIGN.md §4` (componente `<Rings />`).

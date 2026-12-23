@@ -113,7 +113,7 @@
    - `whatsappNumber` (los links usan `NEXT_PUBLIC_WHATSAPP_NUMBER`) y `googleCalendarId` (el servidor usa `GOOGLE_CALENDAR_ID`). `minHours` ya se valida en el servidor con Supabase.
    - Las dos reservas de ejemplo del modo demo pueden caer el mismo día y traslaparse (depende de la fecha).
    - La API key de Google Maps capturada en Ajustes solo vive en el `localStorage` del admin (sirve para probar con sesión de staff). Para el público: `GOOGLE_MAPS_API_KEY` en el servidor.
-6. **Contrato visual vs. `DESIGN.md`:** el sitio usa acento azul configurable, verde WhatsApp, rojo/verde en estados e íconos de marca a color; `DESIGN.md §10` lo prohíbe. Decidir si se actualiza el contrato o se vuelve a monocromo.
+6. ~~**Contrato visual vs. `DESIGN.md`**~~: decidido el 2026-12-23, se mantienen los acentos de color. `DESIGN.md` (§1, §2.1, §10) y `AGENTS.md` ya describen la paleta real: grises + un acento por tokens, estados `ok`/`danger` y logos de marca a color.
 
 7. **Galería Manual de Coberturas** *(decisión confirmada: manual)*
    - Panel admin `/admin/coberturas` para subir fotos, título, fecha y descripción, reordenar y eliminar.
