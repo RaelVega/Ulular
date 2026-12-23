@@ -49,6 +49,17 @@ export default defineConfig({
       },
     },
     {
+      // iPad vertical (DESIGN.md §9): aquí se cortaba el botón de apartar.
+      name: "tablet",
+      use: {
+        browserName: "chromium",
+        viewport: { width: 768, height: 1024 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
       name: "escritorio",
       use: { browserName: "chromium", viewport: { width: 1280, height: 800 } },
     },

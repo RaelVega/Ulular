@@ -51,3 +51,18 @@ export function collectErrors(page: Page, ignore: RegExp[] = [KNOWN.demoCalendar
 export async function hasHorizontalOverflow(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 }
+
+/** Botones visibles cuyo texto no cabe (se corta, como pasó con «ARTAR HORARIO»). */
+export async function truncatedButtons(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".ulular-btn, button, a[role=button]")]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        const style = getComputedStyle(el);
+        if (style.visibility === "hidden" || style.opacity === "0") return false;
+        return el.scrollWidth > el.clientWidth + 1;
+      })
+      .map((el) => `${(el.textContent ?? "").trim().slice(0, 40)} (${el.clientWidth} < ${el.scrollWidth} px)`),
+  );
+}

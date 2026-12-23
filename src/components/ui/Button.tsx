@@ -86,7 +86,9 @@ export function Button(props: ButtonProps) {
 
   const baseClasses =
     variant === "primary"
-      ? "group relative overflow-hidden inline-flex items-center justify-center gap-3 whitespace-nowrap min-h-[54px] px-7 font-display font-black text-[0.82rem] tracking-[0.15em] uppercase transition-all duration-200 cursor-pointer select-none active:scale-[0.98] ulular-btn-buzz"
+      ? // En celular: menos relleno y espaciado, y el texto puede bajar de línea
+        // si aun así no cabe (antes se cortaba: «ARTAR HORARIO», «otiza por WhatsApp»).
+        "group relative overflow-hidden inline-flex items-center justify-center gap-3 whitespace-nowrap max-sm:whitespace-normal max-sm:text-center max-sm:leading-snug max-sm:py-2.5 min-h-[54px] px-7 max-sm:px-5 font-display font-black text-[0.82rem] tracking-[0.15em] max-sm:tracking-[0.1em] uppercase transition-all duration-200 cursor-pointer select-none active:scale-[0.98] ulular-btn-buzz"
       : "group relative overflow-hidden inline-flex items-center justify-center gap-2.5 min-h-[48px] px-4 py-3 font-mono-specs text-xs tracking-[0.12em] uppercase transition-colors duration-200 cursor-pointer select-none active:scale-[0.98]";
 
   const variantClasses =

@@ -14,7 +14,7 @@
 | Auth | Supabase Auth + Google OAuth | ✅ Funciona con `raelvega33@gmail.com` (app OAuth en modo Prueba); en modo demo: selector + PIN |
 | Calendar | Google Calendar API (Service Account) | 🟡 Modo simulado (`sim-ul-...`) |
 | Hosting | Vercel | 🟡 Versión de prueba en https://ulular.vercel.app (Hobby); falta hosting de producción |
-| Tests | Vitest (104 tests / 17 suites) · E2E Playwright en el repo (`e2e/`, 20 pruebas × celular y escritorio = 40) | 🟡 E2E en modo demo; falta contra un Supabase de pruebas |
+| Tests | Vitest (104 tests / 17 suites) · E2E Playwright en el repo (`e2e/`, 20 pruebas × celular, tablet y escritorio = 60) | 🟡 E2E en modo demo; falta contra un Supabase de pruebas |
 
 ---
 

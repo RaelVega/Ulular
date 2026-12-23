@@ -876,7 +876,9 @@ export default function ReservarPage() {
                 </p>
                 <Button
                   type="submit"
-                  className="w-full sm:w-auto"
+                  // sm:shrink-0: en tablet/escritorio el botón se encogía junto al
+                  // texto de al lado y se cortaba («ARTAR HORARIO»).
+                  className="w-full sm:w-auto sm:shrink-0"
                   disabled={submitting}
                   aria-busy={submitting}
                 >

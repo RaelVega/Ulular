@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { collectErrors, hasHorizontalOverflow } from "./helpers";
+import { collectErrors, hasHorizontalOverflow, truncatedButtons } from "./helpers";
 
 const PAGES = [
   { path: "/", name: "inicio" },
@@ -25,6 +25,7 @@ for (const { path, name } of PAGES) {
     await page.waitForLoadState("load");
 
     expect(await hasHorizontalOverflow(page), "la página se sale de lado").toBe(false);
+    expect(await truncatedButtons(page), "botones con el texto cortado").toEqual([]);
 
     // Los iframes (YouTube, Maps) son de terceros: sus fallas no las podemos corregir.
     const axe = await new AxeBuilder({ page })

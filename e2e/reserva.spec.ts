@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { KNOWN, MONDAY, THURSDAY, collectErrors, freezeClock } from "./helpers";
+import { KNOWN, MONDAY, THURSDAY, collectErrors, freezeClock, truncatedButtons } from "./helpers";
 
 async function openDay(page: Page, date: string) {
   await freezeClock(page);
@@ -33,6 +33,7 @@ test("reservar de punta a punta y cancelar desde la página de estado", async ({
   await page.getByPlaceholder("Nombre de quien aparta").fill("Persona de prueba");
   await page.getByPlaceholder("442 000 0000").fill("442 000 1234");
   await page.getByRole("checkbox").check();
+  expect(await truncatedButtons(page), "botones con el texto cortado en el paso 3").toEqual([]);
   await page.getByRole("button", { name: /Apartar horario \(\$300 MXN\)/ }).click();
 
   // Paso 4: reserva recibida con código.
