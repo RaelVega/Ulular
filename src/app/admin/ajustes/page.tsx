@@ -18,6 +18,7 @@ import {
   DEFAULT_OPEN_HOURS,
   SCHEDULE_DISPLAY,
   SOCIAL_LINKS,
+  WHATSAPP_DISPLAY,
   type DayKey,
   type SocialLinksConfig,
 } from "@/lib/constants";
@@ -377,23 +378,17 @@ export default function AdminAjustesPage() {
               />
             </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label-caps text-xs text-bone">
-                WhatsApp Sala (con lada 52)
+            {/* Solo lectura: el número sale de NEXT_PUBLIC_WHATSAPP_NUMBER (lo usan
+                todos los botones de WhatsApp del sitio, incluso páginas estáticas). */}
+            <div className="flex flex-col gap-1.5">
+              <span className="font-label-caps text-xs text-bone">WhatsApp de la sala</span>
+              <p className="min-h-[44px] px-3 flex items-center bg-ink border border-tolex text-bone font-mono-specs text-sm">
+                {WHATSAPP_DISPLAY}
+              </p>
+              <span className="text-xs text-ash">
+                Es el número de todos los botones de WhatsApp del sitio. Para cambiarlo, pídeselo a quien administra el sitio.
               </span>
-              <input
-                type="text"
-                disabled={!userCanEdit}
-                value={opSettings.whatsappNumber}
-                onChange={(e) =>
-                  setOpSettings({
-                    ...opSettings,
-                    whatsappNumber: e.target.value,
-                  })
-                }
-                className="min-h-[44px] px-3 bg-ink-2 border border-tolex text-bone font-mono-specs text-sm focus:border-bone disabled:opacity-60 disabled:cursor-not-allowed"
-              />
-            </label>
+            </div>
 
             <label className="flex flex-col gap-1.5">
               <span className="font-label-caps text-xs text-bone">

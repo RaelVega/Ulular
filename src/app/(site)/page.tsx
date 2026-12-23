@@ -15,6 +15,7 @@ import { SocialsSection } from "@/components/site/SocialsSection";
 import { BacklineCatalog } from "@/components/site/BacklineCatalog";
 import { LiveSessionsGallery } from "@/components/site/LiveSessionsGallery";
 import { Room360Viewer } from "@/components/site/Room360Viewer";
+import { LegacyHashRedirect } from "@/components/site/LegacyHashRedirect";
 import { GoogleReviewsSection } from "@/components/site/GoogleReviewsSection";
 import {
   ADDRESS,
@@ -275,6 +276,7 @@ export default async function HomePage() {
   );
   return (
     <>
+      <LegacyHashRedirect />
       {/* HERO RESPONSIVE: Centrado en celular/iPad (<1024px) · Dividido en desktop (>=1024px) */}
       <section
         id="top"

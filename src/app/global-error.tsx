@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { WHATSAPP_DISPLAY } from "@/lib/constants";
 
-/** Último recurso: el layout raíz falló. Sin dependencias para que siempre cargue. */
+/** Último recurso: el layout raíz falló. Solo depende de constantes puras para que siempre cargue. */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     // Carga diferida: Sentry no pesa en las páginas que no fallan.
@@ -16,7 +17,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             Ulular Sala de Ensayo
           </p>
           <h1 style={{ fontSize: 40, lineHeight: 1.05, margin: "12px 0 16px" }}>Algo salió mal.</h1>
-          <p>Recarga la página en un momento. Si el problema sigue, escríbenos por WhatsApp al 442 406 7325.</p>
+          <p>Recarga la página en un momento. Si el problema sigue, escríbenos por WhatsApp al {WHATSAPP_DISPLAY}.</p>
           <button
             type="button"
             onClick={reset}

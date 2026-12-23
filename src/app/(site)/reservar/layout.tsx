@@ -11,7 +11,6 @@ export async function generateMetadata(): Promise<Metadata> {
     }. Elige día y hora, y confirma por WhatsApp.`,
     alternates: { canonical: "/reservar" },
     openGraph: {
-      images: ["/opengraph-image"],
       url: "/reservar",
       title: "Reserva tu ensayo en línea · Ulular Sala de Ensayo",
       description: `Aparta tu horario en la sala de ensayo de Ulular en Querétaro: ${price} la hora.`,

@@ -15,12 +15,19 @@ export const DEFAULT_TOLERANCE_MINUTES = 15;
 export const WHATSAPP_NUMBER =
   process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "524424067325";
 
-export const WHATSAPP_DISPLAY = "442 406 7325";
+/** "524424067325" → "442 406 7325" (los últimos 10 dígitos, como se marca en México). */
+export function formatMxPhone(phone: string): string {
+  const ten = phone.replace(/\D/g, "").slice(-10);
+  return ten.length === 10 ? `${ten.slice(0, 3)} ${ten.slice(3, 6)} ${ten.slice(6)}` : phone;
+}
+
+/** Se calcula del mismo número de los links para que nunca se desfasen. */
+export const WHATSAPP_DISPLAY = formatMxPhone(WHATSAPP_NUMBER);
 
 // Transporte de equipo de audio (confirmado por la sala: 442 406 7325).
 export const TRANSPORT_WHATSAPP_NUMBER = "524424067325";
 
-export const TRANSPORT_WHATSAPP_DISPLAY = "442 406 7325";
+export const TRANSPORT_WHATSAPP_DISPLAY = formatMxPhone(TRANSPORT_WHATSAPP_NUMBER);
 
 export const WHATSAPP_CHANNEL_URL =
   process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL ??

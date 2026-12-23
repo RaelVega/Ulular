@@ -76,3 +76,14 @@ describe("whatsapp helpers", () => {
     expect(decoded).toContain("Equipo: 2 bocinas y una consola");
   });
 });
+
+describe("formatMxPhone", () => {
+  it("muestra los 10 dígitos agrupados como se marcan en México", async () => {
+    const { formatMxPhone, WHATSAPP_DISPLAY, WHATSAPP_NUMBER } = await import("../constants");
+    expect(formatMxPhone("524424067325")).toBe("442 406 7325");
+    expect(formatMxPhone("4424067325")).toBe("442 406 7325");
+    expect(formatMxPhone("+52 1 442 406 7325")).toBe("442 406 7325");
+    expect(formatMxPhone("123")).toBe("123");
+    expect(WHATSAPP_DISPLAY).toBe(formatMxPhone(WHATSAPP_NUMBER));
+  });
+});

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     "Próximos eventos, tocadas, open mic, Ulular Live Sessions y archivo de eventos pasados en Ulular Sala de Ensayo y Ulular Napule Pizza (Querétaro).",
   alternates: { canonical: "/eventos" },
   openGraph: {
-    images: ["/opengraph-image"], url: "/eventos", title: "Eventos y tocadas · Ulular Sala de Ensayo", description:
+    url: "/eventos", title: "Eventos y tocadas · Ulular Sala de Ensayo", description:
     "Próximos eventos, tocadas, open mic, Ulular Live Sessions y archivo de eventos pasados en Ulular Sala de Ensayo y Ulular Napule Pizza (Querétaro)." },
 };
 

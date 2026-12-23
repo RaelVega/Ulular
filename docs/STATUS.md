@@ -39,7 +39,7 @@
 
 ### Páginas del sitio (2026-12-08)
 - Inicio (landing de la sala, con vistas previas), `/reservar`, `/backline`, `/live-sessions`, `/transporte`, `/eventos`.
-- Siguientes pasos posibles: redirigir enlaces viejos `/#backline` y `/#live-sessions` (hoy caen en la vista previa del inicio, que enlaza a la página), imagen Open Graph propia por página.
+- Hecho (2026-12-23): los enlaces viejos `/#backline` y `/#live-sessions` redirigen a su página, y backline, live sessions, transporte, eventos y reservar tienen su propia imagen para compartir.
 
 ### Reseñas de Google Maps
 - `src/lib/reviews-store.ts`, `src/app/api/reviews/google/route.ts`, `src/components/site/GoogleReviewsSection.tsx`.
@@ -110,8 +110,8 @@
 ### 🟡 Media Prioridad
 
 5. **Ajustes que aún no tienen efecto**
-   - `whatsappNumber` (los links usan `NEXT_PUBLIC_WHATSAPP_NUMBER`) y `googleCalendarId` (el servidor usa `GOOGLE_CALENDAR_ID`). `minHours` ya se valida en el servidor con Supabase.
-   - Las dos reservas de ejemplo del modo demo pueden caer el mismo día y traslaparse (depende de la fecha).
+   - ~~`whatsappNumber`~~: resuelto el 2026-12-23. En **Ajustes** el número ya es solo de lectura; sale de `NEXT_PUBLIC_WHATSAPP_NUMBER` (cambiarlo en Vercel y volver a desplegar). `googleCalendarId` ya se había quitado. `minHours` ya se valida en el servidor con Supabase.
+   - ~~Reservas de ejemplo del modo demo encimadas~~: resuelto el 2026-12-23 (días distintos y de 18 a 20, con test para cada día de la semana).
    - La API key de Google Maps capturada en Ajustes solo vive en el `localStorage` del admin (sirve para probar con sesión de staff). Para el público: `GOOGLE_MAPS_API_KEY` en el servidor.
 6. ~~**Contrato visual vs. `DESIGN.md`**~~: decidido el 2026-12-23, se mantienen los acentos de color. `DESIGN.md` (§1, §2.1, §10) y `AGENTS.md` ya describen la paleta real: grises + un acento por tokens, estados `ok`/`danger` y logos de marca a color.
 

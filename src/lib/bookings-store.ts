@@ -104,8 +104,11 @@ function getRelativeQueretaroDateStr(daysFromToday: number): string {
 }
 
 export function getSeedBookings(): BookingRow[] {
+  // Dos días distintos (el lunes se salta, así que «mañana» y «pasado» pueden
+  // caer el mismo martes) y de 18 a 20, que cabe en el horario de cualquier día.
   const tomorrow = getRelativeQueretaroDateStr(1);
-  const twoDays = getRelativeQueretaroDateStr(2);
+  let twoDays = getRelativeQueretaroDateStr(2);
+  if (twoDays === tomorrow) twoDays = getRelativeQueretaroDateStr(3);
   const nowIso = new Date().toISOString();
 
   return [
@@ -133,8 +136,8 @@ export function getSeedBookings(): BookingRow[] {
       band_name: "Ruido Queretano",
       contact_name: "Valeria Soto",
       phone: "4420000002",
-      starts_at: buildQueretaroIso(twoDays, 19),
-      ends_at: buildQueretaroIso(twoDays, 21),
+      starts_at: buildQueretaroIso(twoDays, 18),
+      ends_at: buildQueretaroIso(twoDays, 20),
       hours: 2,
       total: 300,
       paid: true,

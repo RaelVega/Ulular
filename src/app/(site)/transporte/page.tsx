@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     "Movemos tu equipo de audio en Querétaro y alrededores: amplificadores, consolas, bocinas e instrumentos en camioneta de caja cerrada. Servicio local y foráneo. Cotiza por WhatsApp.",
   alternates: { canonical: "/transporte" },
   openGraph: {
-    images: ["/opengraph-image"], url: "/transporte", title: "Transporte de equipo de audio · Ulular Sala de Ensayo", description:
+    url: "/transporte", title: "Transporte de equipo de audio · Ulular Sala de Ensayo", description:
     "Movemos tu equipo de audio en Querétaro y alrededores: amplificadores, consolas, bocinas e instrumentos en camioneta de caja cerrada. Servicio local y foráneo. Cotiza por WhatsApp." },
 };
 

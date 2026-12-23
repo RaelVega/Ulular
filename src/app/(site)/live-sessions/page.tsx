@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     "Producimos sesiones en vivo para bandas en Querétaro: te entregamos la sesión editada o en formato Live Session 360° interactivo. Fotografía para bandas. Cotiza por WhatsApp.",
   alternates: { canonical: "/live-sessions" },
   openGraph: {
-    images: ["/opengraph-image"], url: "/live-sessions", title: "Ulular Live Sessions y 360° · Ulular Sala de Ensayo", description:
+    url: "/live-sessions", title: "Ulular Live Sessions y 360° · Ulular Sala de Ensayo", description:
     "Producimos sesiones en vivo para bandas en Querétaro: te entregamos la sesión editada o en formato Live Session 360° interactivo. Fotografía para bandas. Cotiza por WhatsApp." },
 };
 
