@@ -1,6 +1,6 @@
 # Estado del Proyecto — Ulular Sala de Ensayo
 
-> Última actualización: 2026-12-08 · Rama: `main` · Repo: `https://github.com/RaelVega/Ulular`
+> Última actualización: 2026-12-23 · Rama: `main` · Repo: `https://github.com/RaelVega/Ulular`
 
 ---
 
@@ -10,10 +10,10 @@
 |---|---|---|
 | Framework | Next.js 15 (App Router) + TypeScript estricto | ✅ Activo |
 | Estilos | Tailwind CSS v4 (tokens en `src/app/globals.css` vía `@theme`) | ✅ Activo |
-| Base de datos | Supabase (Postgres + RLS + Realtime) | ✅ Proyecto `kzgczllofauwfbaypfjt`, migraciones 0001–0005 aplicadas. Sin variables → modo demo `localStorage` |
+| Base de datos | Supabase (Postgres + RLS + Realtime) | ✅ Proyecto `kzgczllofauwfbaypfjt`, migraciones 0001–0009 aplicadas. Sin variables → modo demo `localStorage` |
 | Auth | Supabase Auth + Google OAuth | ✅ Funciona con `raelvega33@gmail.com` (app OAuth en modo Prueba); en modo demo: selector + PIN |
 | Calendar | Google Calendar API (Service Account) | 🟡 Modo simulado (`sim-ul-...`) |
-| Hosting | Vercel | 🔴 Sin deploy |
+| Hosting | Vercel | 🟡 Versión de prueba en https://ulular.vercel.app (Hobby); falta hosting de producción |
 | Tests | Vitest (69 tests / 11 suites) · E2E Playwright en modo demo (26/26) | 🟡 Falta E2E contra Supabase real |
 
 ---
@@ -104,7 +104,7 @@
    - **No desplegar sin las variables de Supabase:** en modo demo el acceso admin es solo de cliente (PIN `demo`, ficticio; con Supabase el login demo se rechaza) y cada navegador tiene su agenda.
    - Anti-spam: límite por IP (5/h y 15/día al reservar; 10/h por IP y 5/h por código al cancelar; 60/min disponibilidad) + Turnstile opcional. Falta poner las llaves de Turnstile y aplicar la 0006.
    - Reseñas: tabla `reviews` (migración 0007, **aplicada el 2026-12-10**).
-   - Flyers de eventos en Supabase Storage (2026-12-10): el panel los comprime (WebP/JPEG, 1600 px + miniatura de 480 px) y los sube al bucket público `flyers`; `events.flyer_url` solo guarda la URL. **Falta aplicar la migración 0009** y probar subir, cambiar y borrar un flyer.
+   - Flyers de eventos en Supabase Storage (2026-12-10): el panel los comprime (WebP/JPEG, 1600 px + miniatura de 480 px) y los sube al bucket público `flyers`; `events.flyer_url` solo guarda la URL. Migración **0009 aplicada el 2026-12-23** y verificada: bucket público de 2 MB, solo WebP/JPEG, anónimos no suben ni listan. Probado en producción: subir, cambiar y borrar un flyer deja el bucket sin archivos huérfanos.
    - Avisos push al panel: Web Push implementado (2026-12-10). Migración **0008** aplicada y variables VAPID puestas en Vercel (2026-12-10). Probado en producción (2026-12-10): «Probar aviso» y reserva real llegan en Mac y en iPhone (PWA en pantalla de inicio).
 
 ### 🟡 Media Prioridad
