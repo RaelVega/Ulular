@@ -1,6 +1,6 @@
 # Guía para Ulular Sala de Ensayo
 
-Actualizada: 10 de diciembre de 2026
+Actualizada: 28 de diciembre de 2026
 
 Esta guía es para la administración de Ulular. Tiene tres partes:
 
@@ -84,7 +84,7 @@ Confírmanos o corrígenos estos datos. Hoy son los que usa el sitio:
 | Horario martes a viernes | 17:00 – 23:00 | ☐ |
 | Horario sábado | 11:00 – 23:00 | ☐ |
 | Horario domingo | 11:00 – 20:00 | ☐ |
-| Lunes | Solo con reserva anticipada por WhatsApp | ☐ |
+| Lunes | **Hoy: abierto en línea de 17:00 a 23:00.** ¿Lo quieren así, o «solo con reserva anticipada por WhatsApp»? | ☐ |
 | Reservas en línea hasta | 60 días adelante | ☐ |
 | Apartado sin confirmar dura | 24 horas | ☐ |
 | Cancelación sin cargo | Con 24 horas de anticipación | ☐ |
@@ -92,6 +92,8 @@ Confírmanos o corrígenos estos datos. Hoy son los que usa el sitio:
 | Dirección | C. Primavera 32B, Centro, 76165, Santiago de Querétaro, Qro. | ☐ |
 | WhatsApp de la sala | 442 406 7325 | ☐ |
 | Instagram, Facebook, YouTube, TikTok | @ulularsala | ☐ |
+
+> **Horario por día:** tú decides desde el panel qué días se reservan en línea (sección J). Un día **«Abierto»** se aparta en la página en su horario; uno **«Cerrado (solo WhatsApp)»** muestra el botón para pedir horario por WhatsApp. Hasta ahora los lunes eran solo por WhatsApp, pero en el panel están guardados como abiertos de 17:00 a 23:00, así que **hoy los lunes ya se pueden reservar en línea**. Si no lo quieres así, márcalo «Cerrado» en el panel.
 
 **Aviso de privacidad:** como el sitio pide nombre y WhatsApp a quien reserva, la ley mexicana pide publicar un aviso de privacidad. Ya está publicado en la página **«Aviso de privacidad»** (enlace al pie de cada página y en el paso 3 de reservar). Para completarlo necesitamos:
 
@@ -228,7 +230,7 @@ Los precios pueden cambiar; los confirmamos contigo antes de contratar. La cuent
 ## B. Reservar un ensayo desde la página (como lo hace una banda)
 
 1. Entra al sitio y toca **«Reserva tu ensayo»**.
-2. **Paso «1. Día»:** toca el día. Los lunes dicen «ANTICIPADA»: ese día no se reserva en línea, sino con el botón **«Pedir horario de lunes por WhatsApp»**. Abajo está la **ocupación de la semana**, donde también puedes tocar directo un cuadro libre.
+2. **Paso «1. Día»:** toca el día. Los días que tengas **«Cerrado»** en el panel (por defecto, los lunes) dicen «ANTICIPADA»: ese día no se reserva en línea, sino con el botón **«Pedir horario por WhatsApp»**. Abajo está la **ocupación de la semana**, donde también puedes tocar directo un cuadro libre.
 3. **Paso «2. Hora y duración»:** toca la hora de entrada; los horarios ocupados no se pueden elegir. Luego elige cuántas horas; cada opción muestra el precio. Toca **«Continuar a tus datos»**.
 4. **Paso «3. Datos y reglas»:** llena:
    - **«Banda o proyecto»** (obligatorio)
@@ -263,7 +265,7 @@ Los precios pueden cambiar; los confirmamos contigo antes de contratar. La cuent
 
 ## D. Crear una reserva desde el panel (reserva manual)
 
-Úsala para ensayos acordados por WhatsApp, por teléfono o en cabina. **Permite lunes.**
+Úsala para ensayos acordados por WhatsApp, por teléfono o en cabina. **Permite días cerrados**, como los lunes.
 
 1. Ve a **Hoy** o **Reservas** y toca **«Reserva manual»**. También puedes ir a **Reservas → Calendario**, tocar un hueco vacío y luego **«+ Reserva manual aquí»**: así la fecha y la hora ya vienen puestas.
 2. Llena:
@@ -344,11 +346,13 @@ Detalles:
    - **«Mínimo de horas por ensayo»**: aplica a las reservas en línea.
    - **«Anticipación cancelación (h)»**: define cuándo una cancelación es tardía.
    - **«Vigencia apartado pendiente (h)»**: cuánto tiempo se aparta un horario sin confirmar.
-   - **«WhatsApp Sala (con lada 52)»**.
+   - **«WhatsApp de la sala»** aparece solo para consulta: es el número de todos los botones de WhatsApp del sitio. Para cambiarlo, pídeselo a quien administra el sitio.
    - **«Reservas en línea hasta (días)»**: con cuántos días de anticipación se puede reservar en el sitio (de 7 a 180).
 3. En **«Horario de apertura»**, para cada día:
    - Marca **«Abierto»** y elige la hora de apertura y de cierre.
-   - O desmárcalo para dejarlo **«Cerrado (solo WhatsApp)»**, como los lunes.
+   - O desmárcalo para dejarlo **«Cerrado (solo WhatsApp)»**.
+
+   Un día **«Abierto»** se puede reservar en la página en ese horario. Un día **«Cerrado»** no tiene horarios en línea: la página muestra «Solo con reserva anticipada» y el botón para pedir horario por WhatsApp. Las reservas manuales del panel sí se pueden hacer en días cerrados.
 4. En **«Redes Sociales»** puedes cambiar las ligas de Instagram, Facebook, YouTube, TikTok y Google Maps.
 5. Toca **«Guardar ajustes y redes»**. Debe decir **«✓ Ajustes guardados correctamente»**.
 
