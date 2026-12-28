@@ -8,7 +8,7 @@
 
 | Capa | Tecnología | Estado |
 |---|---|---|
-| Framework | Next.js 16 (App Router, Turbopack) + TypeScript estricto · Zod 4 | ✅ Activo (desde el 2026-12-23) |
+| Framework | Next.js 16 (App Router, Turbopack) + TypeScript estricto · Zod 4 | ✅ En producción desde el 2026-12-23 (reserva, cancelación, panel y avisos push verificados en línea) |
 | Estilos | Tailwind CSS v4 (tokens en `src/app/globals.css` vía `@theme`) | ✅ Activo |
 | Base de datos | Supabase (Postgres + RLS + Realtime) | ✅ Proyecto `kzgczllofauwfbaypfjt`, migraciones 0001–0009 aplicadas. Sin variables → modo demo `localStorage` |
 | Auth | Supabase Auth + Google OAuth | ✅ Funciona con `raelvega33@gmail.com` (app OAuth en modo Prueba); en modo demo: selector + PIN |
