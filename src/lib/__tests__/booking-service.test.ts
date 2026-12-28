@@ -177,17 +177,21 @@ describe("createPublicBooking (servidor)", () => {
     }
   });
 
-  it("rechaza lunes en línea aunque los ajustes guardados tengan horario de lunes", async () => {
-    // Así está hoy la BD de producción: lunes 17–23 (horas de las reservas anticipadas).
+  it("el horario del panel decide: lunes abierto se reserva, martes cerrado va a WhatsApp", async () => {
+    // Así está hoy la BD de producción: lunes «Abierto» de 17 a 23.
     const week: [string, string][] = [["17:00", "23:00"]];
-    const { backend, rows } = createFakeBackend({
-      openHours: { mon: week, tue: week, wed: week, thu: week, fri: week, sat: [["11:00", "23:00"]], sun: [["11:00", "20:00"]] },
-    });
+    const hours = { mon: week, tue: week, wed: week, thu: week, fri: week, sat: [["11:00", "23:00"]] as [string, string][], sun: [["11:00", "20:00"]] as [string, string][] };
     const { calendar } = createFakeCalendar();
-    const res = await createPublicBooking(backend, calendar, { ...validInput, dateStr: "2026-12-14" }, NOW);
-    expect(res).toMatchObject({ ok: false, status: 400 });
-    if (!res.ok) expect(res.error).toMatch(/WhatsApp/);
-    expect(rows).toHaveLength(0);
+
+    const open = createFakeBackend({ openHours: hours });
+    const monday = await createPublicBooking(open.backend, calendar, { ...validInput, dateStr: "2026-12-14" }, NOW);
+    expect(monday.ok).toBe(true);
+
+    const closed = createFakeBackend({ openHours: { ...hours, tue: [] } });
+    const tuesday = await createPublicBooking(closed.backend, calendar, { ...validInput, dateStr: "2026-12-15" }, NOW);
+    expect(tuesday).toMatchObject({ ok: false, status: 400 });
+    if (!tuesday.ok) expect(tuesday.error).toMatch(/WhatsApp/);
+    expect(closed.rows).toHaveLength(0);
   });
 
   it("respeta bloqueos del panel y horarios ocupados en Google Calendar", async () => {

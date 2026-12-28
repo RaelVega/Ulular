@@ -77,12 +77,12 @@ export function isMondayDateStr(dateStr: string): boolean {
 }
 
 /**
- * Horario que ve el público: los lunes no tienen horarios en línea (solo con
- * reserva anticipada por WhatsApp), aunque en Ajustes tengan horas guardadas
- * para esas reservas. El panel sigue usando el horario completo.
+ * ¿Ese día está «Cerrado (solo WhatsApp)» en Ajustes? (sin rangos de horario).
+ * El panel decide: por defecto el lunes, pero la sala puede abrir o cerrar
+ * cualquier día. Un día cerrado no tiene horarios en línea.
  */
-export function publicOpenHours(openHours: OpenHoursMap): OpenHoursMap {
-  return { ...openHours, mon: [] };
+export function isClosedDateStr(dateStr: string, openHours: OpenHoursMap): boolean {
+  return (openHours[getDayKeyFromDateStr(dateStr)] ?? []).length === 0;
 }
 
 export function formatBookingDateHuman(dateStr: string): string {

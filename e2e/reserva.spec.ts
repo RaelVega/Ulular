@@ -92,10 +92,10 @@ test("no deja apartar con un WhatsApp inválido ni sin aceptar los lineamientos"
   await expect(page.getByRole("heading", { name: "reserva recibida." })).toHaveCount(0);
 });
 
-test("los lunes no hay horarios en línea: se piden por WhatsApp", async ({ page }) => {
+test("un día cerrado en Ajustes (por defecto el lunes) se pide por WhatsApp", async ({ page }) => {
   await openDay(page, MONDAY);
-  await expect(page.getByText("Lunes · Solo con reserva anticipada")).toBeVisible();
+  await expect(page.getByText("Solo con reserva anticipada", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Elegir hora de inicio/ })).toHaveCount(0);
-  const wa = page.getByRole("link", { name: /Pedir horario de lunes por WhatsApp/ });
+  const wa = page.getByRole("link", { name: /Pedir horario por WhatsApp/ });
   await expect(wa).toHaveAttribute("href", /^https:\/\/wa\.me\/52\d{10}\?text=/);
 });

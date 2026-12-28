@@ -18,7 +18,7 @@ Proyecto: sitio web + sistema de reservas de **Ulular Sala de Ensayo** (Queréta
 
 ## Reglas de negocio (fuente de verdad: tabla `settings`)
 - 1 sala · \$150 MXN/h · mínimo 1 h · bloques de 1 h
-- Mar–Vie 17–23 · Sáb 11–23 · Dom 11–20 · **Lunes: solo con reserva anticipada (vía WhatsApp, sin slots online)**
+- Horario editable en el panel (**Ajustes → Horario de apertura**); por defecto Mar–Vie 17–23 · Sáb 11–23 · Dom 11–20 · Lunes cerrado. **Un día «Cerrado» = solo con reserva anticipada (vía WhatsApp, sin slots online)**; el panel decide qué días, no el código (`isClosedDateStr`).
 - Reserva nace `pending` y aparta el horario 24 h; el admin confirma. Cancelación con 24 h de anticipación.
 - Pago antes del ensayo (no hay pago online). Las horas apartadas se cobran completas.
 - **Sin emails**: la comunicación es por WhatsApp (links `wa.me`) + página de estado + Web Push al panel.

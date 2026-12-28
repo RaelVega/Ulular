@@ -20,8 +20,7 @@ import {
   formatHourLabel,
   getDaySlotsAvailability,
   getMaxConsecutiveHours,
-  isMondayDateStr,
-  publicOpenHours,
+  isClosedDateStr,
   pad2,
 } from "@/lib/bookings-engine";
 import {
@@ -233,7 +232,7 @@ export default function ReservarPage() {
     () =>
       getDaySlotsAvailability({
         dateStr: selectedDate,
-        openHours: publicOpenHours(opSettings.openHours),
+        openHours: opSettings.openHours,
         bookings: [],
         occupiedIntervals: occupied,
         freeBusyIntervals: blocked,
@@ -246,7 +245,7 @@ export default function ReservarPage() {
     () =>
       buildPublicWeekGrid({
         startDate: weekStart,
-        openHours: publicOpenHours(opSettings.openHours),
+        openHours: opSettings.openHours,
         occupied: weekOccupied,
         blocked: weekBlocked,
         pendingTtlHours: opSettings.pendingTtlHours,
@@ -277,7 +276,8 @@ export default function ReservarPage() {
     }
   }, [selectedStartHour, maxConsecutive, selectedHours]);
 
-  const isMonday = isMondayDateStr(selectedDate);
+  // Día «Cerrado (solo WhatsApp)» en Ajustes (por defecto, el lunes).
+  const isClosedDay = isClosedDateStr(selectedDate, opSettings.openHours);
   const dateHuman = formatBookingDateHuman(selectedDate);
   const totalAmount = calculateBookingTotal(selectedHours, pricePerHour);
 
@@ -422,8 +422,8 @@ export default function ReservarPage() {
           const isCurrent = step === s;
           const canJump =
             s === 1 ||
-            (s === 2 && !isMonday) ||
-            (s === 3 && !isMonday && selectedStartHour !== null) ||
+            (s === 2 && !isClosedDay) ||
+            (s === 3 && !isClosedDay && selectedStartHour !== null) ||
             (s === 4 && createdBooking !== null);
 
           return (
@@ -482,6 +482,7 @@ export default function ReservarPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 border-t border-l border-tolex">
                 {upcomingDays.map((d) => {
                   const active = d.dateStr === selectedDate;
+                  const closed = isClosedDateStr(d.dateStr, opSettings.openHours);
                   return (
                     <button
                       key={d.dateStr}
@@ -490,7 +491,7 @@ export default function ReservarPage() {
                       className={`border-r border-b border-tolex p-3 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                         active
                           ? "bg-accent-fill text-accent-contrast"
-                          : d.isMonday
+                          : closed
                           ? "bg-ink/60 text-ash hover:bg-ink"
                           : "bg-ink text-bone hover:border-accent"
                       }`}
@@ -509,12 +510,12 @@ export default function ReservarPage() {
                         className={`font-mono-specs text-[10px] ${
                           active
                             ? "text-accent-contrast"
-                            : d.isMonday
+                            : closed
                             ? "text-accent"
                             : "text-ash"
                         }`}
                       >
-                        {d.isMonday ? "ANTICIPADA" : d.monthShort}
+                        {closed ? "ANTICIPADA" : d.monthShort}
                       </span>
                     </button>
                   );
@@ -541,31 +542,29 @@ export default function ReservarPage() {
                 />
               </div>
 
-              {/* Si eligen LUNES: mostrar aviso de reserva anticipada por WhatsApp */}
-              {isMonday ? (
+              {/* Día cerrado en Ajustes: aviso de reserva anticipada por WhatsApp */}
+              {isClosedDay ? (
                 <div className="border-l-2 border-accent bg-ink p-6 space-y-4">
                   <div className="flex items-center gap-2 font-mono-specs text-xs uppercase tracking-[0.14em] text-accent">
-                    <span>Lunes · Solo con reserva anticipada</span>
+                    <span>Solo con reserva anticipada</span>
                   </div>
                   <h3 className="font-display-title text-2xl text-bone">
-                    ¿quieres ensayar este lunes ({dateHuman})?
+                    ¿quieres ensayar el {dateHuman}?
                   </h3>
                   <p className="text-sm text-ash leading-relaxed">
-                    Los lunes abrimos exclusivamente con reserva anticipada
-                    directa por WhatsApp. Escríbenos indicando a qué hora te
-                    gustaría ensayar y te confirmamos disponibilidad.
+                    Ese día abrimos solo con reserva anticipada directa por
+                    WhatsApp. Escríbenos indicando a qué hora te gustaría
+                    ensayar y te confirmamos disponibilidad.
                   </p>
                   <div className="pt-2">
                     <a
-                      href={buildSpecialScheduleWhatsAppUrl(
-                        `Lunes ${dateHuman}`,
-                      )}
+                      href={buildSpecialScheduleWhatsAppUrl(dateHuman)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="ulular-btn--secondary inline-flex items-center gap-2.5 min-h-[48px] border border-accent bg-accent-soft px-4 py-3 font-mono-specs text-xs uppercase tracking-[0.12em] text-bone hover:bg-accent-fill hover:text-accent-contrast transition-colors"
                     >
                       <BrandIcon network="whatsapp" className="w-4 h-4" />
-                      <span>Pedir horario de lunes por WhatsApp</span>
+                      <span>Pedir horario por WhatsApp</span>
                     </a>
                   </div>
                 </div>
@@ -592,7 +591,7 @@ export default function ReservarPage() {
           )}
 
           {/* PASO 2: ELEGIR HORA Y DURACIÓN */}
-          {step === 2 && !isMonday && (
+          {step === 2 && !isClosedDay && (
             <div className="border border-tolex bg-ink-2 p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-tolex pb-4">
                 <div>
@@ -1060,7 +1059,7 @@ export default function ReservarPage() {
                 ¿necesitas un horario especial?
               </p>
               <p className="text-xs text-ash mt-1">
-                Lunes, mañanas o sesiones extendidas directo por WhatsApp.
+                Días con reserva anticipada, mañanas o sesiones extendidas directo por WhatsApp.
               </p>
             </div>
             <a
