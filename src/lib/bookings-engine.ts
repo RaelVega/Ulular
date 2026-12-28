@@ -76,6 +76,15 @@ export function isMondayDateStr(dateStr: string): boolean {
   return getDayKeyFromDateStr(dateStr) === "mon";
 }
 
+/**
+ * Horario que ve el público: los lunes no tienen horarios en línea (solo con
+ * reserva anticipada por WhatsApp), aunque en Ajustes tengan horas guardadas
+ * para esas reservas. El panel sigue usando el horario completo.
+ */
+export function publicOpenHours(openHours: OpenHoursMap): OpenHoursMap {
+  return { ...openHours, mon: [] };
+}
+
 export function formatBookingDateHuman(dateStr: string): string {
   const [y, m, d] = dateStr.split("-").map(Number);
   if (!y || !m || !d) return dateStr;

@@ -21,6 +21,7 @@ import {
   getDaySlotsAvailability,
   getMaxConsecutiveHours,
   isMondayDateStr,
+  publicOpenHours,
   pad2,
 } from "@/lib/bookings-engine";
 import {
@@ -232,7 +233,7 @@ export default function ReservarPage() {
     () =>
       getDaySlotsAvailability({
         dateStr: selectedDate,
-        openHours: opSettings.openHours,
+        openHours: publicOpenHours(opSettings.openHours),
         bookings: [],
         occupiedIntervals: occupied,
         freeBusyIntervals: blocked,
@@ -245,7 +246,7 @@ export default function ReservarPage() {
     () =>
       buildPublicWeekGrid({
         startDate: weekStart,
-        openHours: opSettings.openHours,
+        openHours: publicOpenHours(opSettings.openHours),
         occupied: weekOccupied,
         blocked: weekBlocked,
         pendingTtlHours: opSettings.pendingTtlHours,

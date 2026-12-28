@@ -15,12 +15,15 @@ import {
   type Interval,
 } from "../server/booking-service";
 import type { BlackoutDateRow, BookingRow, EventRow } from "../supabase/types";
+import type { OpenHoursMap } from "../constants";
 
 // Martes 8 dic 2026, 10:00 en Querétaro.
 const NOW = Date.parse("2026-12-08T10:00:00-06:00");
 
 /** BD en memoria que imita a Supabase, incluido el EXCLUDE anti-traslape. */
-function createFakeBackend(opts: { pricePerHour?: number; blackouts?: BlackoutDateRow[] } = {}) {
+function createFakeBackend(
+  opts: { pricePerHour?: number; blackouts?: BlackoutDateRow[]; openHours?: OpenHoursMap } = {},
+) {
   const rows: BookingRow[] = [];
   let seq = 0;
   const overlaps = (a: { starts_at: string; ends_at: string }, b: { starts_at: string; ends_at: string }) =>
@@ -29,7 +32,12 @@ function createFakeBackend(opts: { pricePerHour?: number; blackouts?: BlackoutDa
 
   const backend: BookingsBackend = {
     async getSettings() {
-      return { price_per_hour: opts.pricePerHour ?? 150, pending_ttl_hours: 24, cancel_notice_hours: 24 };
+      return {
+        price_per_hour: opts.pricePerHour ?? 150,
+        pending_ttl_hours: 24,
+        cancel_notice_hours: 24,
+        ...(opts.openHours ? { open_hours: opts.openHours } : {}),
+      };
     },
     async expireStalePending() {
       const expired: BookingRow[] = [];
@@ -167,6 +175,19 @@ describe("createPublicBooking (servidor)", () => {
       const res = await createPublicBooking(backend, calendar, { ...validInput, ...c }, NOW);
       expect(res.ok, JSON.stringify(c)).toBe(false);
     }
+  });
+
+  it("rechaza lunes en línea aunque los ajustes guardados tengan horario de lunes", async () => {
+    // Así está hoy la BD de producción: lunes 17–23 (horas de las reservas anticipadas).
+    const week: [string, string][] = [["17:00", "23:00"]];
+    const { backend, rows } = createFakeBackend({
+      openHours: { mon: week, tue: week, wed: week, thu: week, fri: week, sat: [["11:00", "23:00"]], sun: [["11:00", "20:00"]] },
+    });
+    const { calendar } = createFakeCalendar();
+    const res = await createPublicBooking(backend, calendar, { ...validInput, dateStr: "2026-12-14" }, NOW);
+    expect(res).toMatchObject({ ok: false, status: 400 });
+    if (!res.ok) expect(res.error).toMatch(/WhatsApp/);
+    expect(rows).toHaveLength(0);
   });
 
   it("respeta bloqueos del panel y horarios ocupados en Google Calendar", async () => {

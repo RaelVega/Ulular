@@ -101,6 +101,8 @@
    - Google OAuth funcionando. Falta: **publicar la app OAuth** cuando haya dominio (hoy solo entran los *usuarios de prueba*) y dar de alta a los colaboradores reales (usuarios de prueba en Google + **Ajustes → Equipo**).
    - Redirect URLs: `http://localhost:3001/auth/callback`, `http://192.168.1.65:3001/auth/callback` (IP cambia con DHCP); agregar `https://<dominio>/auth/callback` al desplegar.
    - **Datos de ejemplo** `UL-EJ0001`–`UL-EJ0021` + 1 bloqueo: borrar antes de producción con `supabase/seed/borrar_ejemplos.sql`.
+   - **Horario del lunes en Ajustes:** en la BD está guardado de 17 a 23. Desde el 2026-12-28 el servidor y el minicalendario ignoran esas horas para el público (lunes = solo WhatsApp); siguen sirviendo para el panel. Confirmar con la sala si esas son las horas de sus reservas anticipadas.
+   - Reservas de prueba limpias al 2026-12-28 (`UL-QWR7VX` y `UL-F8KQAX` canceladas).
 
 4. **Pendientes de la migración a Supabase**
    - **No desplegar sin las variables de Supabase:** en modo demo el acceso admin es solo de cliente (PIN `demo`, ficticio; con Supabase el login demo se rechaza) y cada navegador tiene su agenda.

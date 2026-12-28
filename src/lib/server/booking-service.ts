@@ -5,6 +5,8 @@ import {
   evaluateCancellationStatus,
   generateBookingCode,
   getDaySlotsAvailability,
+  isMondayDateStr,
+  publicOpenHours,
 } from "../bookings-engine";
 import {
   normalizeBookingRow,
@@ -211,6 +213,15 @@ export async function createPublicBooking(
       error: `Solo se puede reservar de hoy a ${settings.maxDaysAhead} días.`,
     };
   }
+  // Regla del negocio: los lunes solo con reserva anticipada por WhatsApp. Antes
+  // solo lo revisaba la página; los Ajustes guardados tienen horas de lunes.
+  if (isMondayDateStr(data.dateStr)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Los lunes solo abrimos con reserva anticipada. Escríbenos por WhatsApp para apartar.",
+    };
+  }
 
   const { from, to } = dayWindow(data.dateStr);
   const [bookings, blackouts, busy, pendingForPhone] = await Promise.all([
@@ -232,7 +243,7 @@ export async function createPublicBooking(
   const ownEvents = bookings.map((b) => `${Date.parse(b.starts_at)}-${Date.parse(b.ends_at)}`);
   const slots = getDaySlotsAvailability({
     dateStr: data.dateStr,
-    openHours: settings.openHours,
+    openHours: publicOpenHours(settings.openHours),
     bookings,
     blackouts,
     freeBusyIntervals: busy.filter(
